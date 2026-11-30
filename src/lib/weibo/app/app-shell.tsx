@@ -10,7 +10,11 @@ import {
   type AppShellContextValue,
 } from '@/lib/weibo/app/app-shell-context'
 import { RewritePausedCard, ShellFrame } from '@/lib/weibo/app/app-shell-layout'
-import { createBrowserPageRuntime, PageRuntimeProvider } from '@/lib/weibo/app/page-runtime'
+import {
+  canGoBackInBrowserHistory,
+  createBrowserPageRuntime,
+  PageRuntimeProvider,
+} from '@/lib/weibo/app/page-runtime'
 import { AuthRequiredDialog } from '@/lib/weibo/components/auth-required-dialog'
 import { CommentModal } from '@/lib/weibo/components/comment-modal'
 import { ComposeDialog } from '@/lib/weibo/components/compose-dialog'
@@ -99,7 +103,7 @@ export function AppShell() {
         page,
         navigate,
         getScrollRoot: () => readMainScrollRoot(mainRef),
-        canGoBack: window.history.length > 2 && page.kind !== 'home',
+        canGoBack: canGoBackInBrowserHistory() && page.kind !== 'home',
       }),
     [mainRef, navigate, page],
   )
