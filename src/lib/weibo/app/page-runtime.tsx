@@ -96,10 +96,21 @@ export function createBrowserPageRuntime({
     resetScroll() {
       if (scrollRootRef.current) {
         scrollRootRef.current.scrollTop = 0
+        return
+      }
+      window.scrollTo?.({ top: 0, behavior: 'instant' })
+      if (document.scrollingElement) {
+        document.scrollingElement.scrollTop = 0
+      } else {
+        document.documentElement.scrollTop = 0
       }
     },
     scrollToTop() {
-      scrollRootRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+      if (scrollRootRef.current) {
+        scrollRootRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+      window.scrollTo?.({ top: 0, behavior: 'smooth' })
     },
   }
 }

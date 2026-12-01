@@ -254,13 +254,16 @@ export function StatusDetailPage() {
   const rewriteEnabled = useAppSettings((state) => state.appearance.rewriteEnabled)
   const statusArticleRef = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
-    runtime.resetScroll()
-    // oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
-  }, [runtime.resetScroll])
-
   const urlStatusId = page.kind === 'status' ? page.statusId : null
   const authorId = page.kind === 'status' ? page.authorId : null
+  const resetScrollRef = useRef(runtime.resetScroll)
+  useEffect(() => {
+    resetScrollRef.current = runtime.resetScroll
+  }, [runtime.resetScroll])
+
+  useEffect(() => {
+    resetScrollRef.current()
+  }, [authorId, urlStatusId])
   const isEnabled = rewriteEnabled && page.kind === 'status'
 
   const detailQuery = useQuery({

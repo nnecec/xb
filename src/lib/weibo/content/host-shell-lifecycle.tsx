@@ -97,6 +97,7 @@ export async function mountWeiboHostShell({
         container: container as unknown as HTMLElement,
         appRoot: regions.appRoot,
         settingsStore,
+        workspaceStore,
       })
       const root = createRoot(container)
       root.render(<AppRoot />)

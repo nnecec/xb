@@ -60,6 +60,11 @@ describe('HomeTimelinePage', () => {
       writable: true,
       value: scrollToMock,
     })
+    Object.defineProperty(window, 'scrollTo', {
+      configurable: true,
+      writable: true,
+      value: scrollToMock,
+    })
     Object.defineProperty(globalThis, 'browser', {
       writable: true,
       value: {

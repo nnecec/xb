@@ -73,3 +73,14 @@ if (!HTMLElement.prototype.hasPointerCapture) {
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = vi.fn()
 }
+
+Object.defineProperty(window, 'scrollTo', {
+  writable: true,
+  configurable: true,
+  value: vi.fn((arg1?: number | ScrollToOptions, arg2?: number) => {
+    const top = typeof arg1 === 'number' ? (arg2 ?? 0) : (arg1?.top ?? 0)
+    const left = typeof arg1 === 'number' ? arg1 : (arg1?.left ?? 0)
+    document.documentElement.scrollTop = top
+    document.documentElement.scrollLeft = left
+  }),
+})

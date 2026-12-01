@@ -21,7 +21,31 @@ import { forwardBlankAreaWheelToMainColumn } from '@/lib/weibo/workspace/blank-a
 import { SortableColumnCanvas } from '@/lib/weibo/workspace/sortable-column-canvas'
 import type { AuxiliaryColumn } from '@/lib/weibo/workspace/workspace-store'
 
-/** Routes whose primary feed scrolls inside ShellFrame `<main>` (timeline + profile posts). */
+function readDocumentScrollTop(): number {
+  return (
+    window.scrollY ||
+    document.scrollingElement?.scrollTop ||
+    document.documentElement.scrollTop ||
+    0
+  )
+}
+
+function writeDocumentScrollTop(top: number) {
+  const nextTop = Math.max(0, top)
+  if (readDocumentScrollTop() === nextTop) return
+  window.scrollTo?.({ top: nextTop, behavior: 'instant' })
+  if (document.scrollingElement) {
+    document.scrollingElement.scrollTop = nextTop
+  } else {
+    document.documentElement.scrollTop = nextTop
+  }
+}
+
+function readDocumentScrollHeight(): number {
+  return document.scrollingElement?.scrollHeight ?? document.documentElement.scrollHeight
+}
+
+/** Routes whose primary feed restores scroll position (timeline + profile posts). */
 function mainScrollRestorationKey(pathname: string, search: string): string | null {
   const page = parseWeiboUrl(new URL(`${pathname}${search}`, window.location.origin).href)
   if (PAGE_KINDS_WITH_SCROLL_RESTORATION.has(page.kind)) {
@@ -147,6 +171,10 @@ export function ShellFrame({
       onSidebarCollapsedChange={onSidebarCollapsedChange ?? (() => undefined)}
     />
   )
+  const useDocumentScroll = auxiliaryColumns.length === 0
+  const useDocumentScrollRef = useRef(useDocumentScroll)
+  const previousUseDocumentScrollRef = useRef(useDocumentScroll)
+  const lastMainScrollTopRef = useRef(0)
   const shouldReduceMotion = useReducedMotion()
   const contentMainRef = useRef<HTMLElement | null>(null)
   const workspaceRef = useRef<HTMLDivElement | null>(null)
@@ -157,15 +185,36 @@ export function ShellFrame({
     [mainRef],
   )
 
+  useLayoutEffect(() => {
+    useDocumentScrollRef.current = useDocumentScroll
+    if (previousUseDocumentScrollRef.current === useDocumentScroll) return
+    previousUseDocumentScrollRef.current = useDocumentScroll
+
+    if (useDocumentScroll) {
+      writeDocumentScrollTop(lastMainScrollTopRef.current)
+      return
+    }
+
+    const preservedTop = lastMainScrollTopRef.current || readDocumentScrollTop()
+    writeDocumentScrollTop(0)
+    if (mainRef.current) {
+      mainRef.current.scrollTop = preservedTop
+    }
+  }, [mainRef, useDocumentScroll])
+
   useEffect(() => {
     const main = mainRef.current
-    if (!main) return
+    if (!useDocumentScroll && !main) return
     const onScroll = () => {
+      const scrollTop = useDocumentScroll ? readDocumentScrollTop() : (main?.scrollTop ?? 0)
+      lastMainScrollTopRef.current = scrollTop
       const { pathname, search } = locationRef.current
       const key = mainScrollRestorationKey(pathname, search)
       if (!key) return
-      savedMainScrollByRouteRef.current[key] = main.scrollTop
-      for (const element of Array.from(main.querySelectorAll('[data-feed-id]'))) {
+      savedMainScrollByRouteRef.current[key] = scrollTop
+      const feedRoot = contentMainRef.current ?? main
+      if (!feedRoot) return
+      for (const element of Array.from(feedRoot.querySelectorAll('[data-feed-id]'))) {
         const rect = element.getBoundingClientRect()
         if (rect.top >= -100 && rect.top < window.innerHeight) {
           const feedId = element.getAttribute('data-feed-id')
@@ -174,11 +223,16 @@ export function ShellFrame({
         }
       }
     }
-    main.addEventListener('scroll', onScroll, { passive: true })
-    return () => main.removeEventListener('scroll', onScroll)
-  }, [mainRef])
+    if (useDocumentScroll) {
+      window.addEventListener('scroll', onScroll, { passive: true })
+      return () => window.removeEventListener('scroll', onScroll)
+    }
+    main!.addEventListener('scroll', onScroll, { passive: true })
+    return () => main!.removeEventListener('scroll', onScroll)
+  }, [mainRef, useDocumentScroll])
 
   useEffect(() => {
+    if (useDocumentScroll) return
     const workspace = workspaceRef.current
     if (!workspace) return
     const onWheel = (event: WheelEvent) => {
@@ -186,30 +240,42 @@ export function ShellFrame({
     }
     workspace.addEventListener('wheel', onWheel, { passive: false })
     return () => workspace.removeEventListener('wheel', onWheel)
-  }, [mainRef])
+  }, [mainRef, useDocumentScroll])
 
   useLayoutEffect(() => {
-    const main = mainRef.current
     const key = mainScrollRestorationKey(location.pathname, location.search)
-    if (!main || !key) return
+    if (!key) return
+    const isDocumentScroll = useDocumentScrollRef.current
+    const main = mainRef.current
+    if (!isDocumentScroll && !main) return
     const y = savedMainScrollByRouteRef.current[key] ?? 0
     const anchorId = savedScrollAnchorByRouteRef.current[key]
+    const readHeight = () => (isDocumentScroll ? readDocumentScrollHeight() : main!.scrollHeight)
     const restore = () => {
-      const anchor = anchorId
-        ? (main.querySelector(`[data-feed-id="${anchorId}"]`) as HTMLElement | null)
-        : null
-      main.scrollTop = anchor ? anchor.offsetTop - 100 : y
+      const feedRoot = contentMainRef.current ?? main
+      const anchor =
+        anchorId && feedRoot
+          ? (feedRoot.querySelector(`[data-feed-id="${anchorId}"]`) as HTMLElement | null)
+          : null
+      const targetTop = Math.max(0, anchor ? anchor.offsetTop - 100 : y)
+      lastMainScrollTopRef.current = targetTop
+      if (isDocumentScroll) {
+        writeDocumentScrollTop(targetTop)
+      } else {
+        main!.scrollTop = targetTop
+      }
     }
     restore()
-    let lastHeight = main.scrollHeight
+    let lastHeight = readHeight()
     let stableChecks = 0
     let checks = 0
     let timerId = 0
     const check = () => {
       checks += 1
-      if (main.scrollHeight !== lastHeight) {
+      const nextHeight = readHeight()
+      if (nextHeight !== lastHeight) {
         restore()
-        lastHeight = main.scrollHeight
+        lastHeight = nextHeight
         stableChecks = 0
       } else {
         stableChecks += 1
@@ -224,7 +290,10 @@ export function ShellFrame({
     <ImmersiveHeaderHiddenContext.Provider value={false}>
       <div
         ref={workspaceRef}
-        className="bg-background text-foreground flex h-screen overflow-hidden"
+        className={cn(
+          'bg-background text-foreground flex',
+          useDocumentScroll ? 'min-h-screen overflow-x-clip' : 'h-screen overflow-hidden',
+        )}
       >
         <a
           href="#xb-main-content"
@@ -237,13 +306,24 @@ export function ShellFrame({
           跳到主要内容
         </a>
         {shellLayout === 'threads' ? (
-          <div className="h-screen shrink-0">{navigationRail}</div>
+          <div className={cn('h-screen shrink-0', useDocumentScroll && 'sticky top-0 self-start')}>
+            {navigationRail}
+          </div>
         ) : null}
         <SortableColumnCanvas
           auxiliaryColumns={auxiliaryColumns}
           shellLayout={shellLayout}
           leading={
-            shellLayout === 'x' ? <div className="h-full shrink-0">{navigationRail}</div> : null
+            shellLayout === 'x' ? (
+              <div
+                className={cn(
+                  'shrink-0',
+                  useDocumentScroll ? 'sticky top-0 h-screen self-start' : 'h-full',
+                )}
+              >
+                {navigationRail}
+              </div>
+            ) : null
           }
           columnWidthPx={columnWidthPx}
           focusedColumnId={focusedColumnId ?? null}

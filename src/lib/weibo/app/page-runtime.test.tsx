@@ -86,6 +86,24 @@ describe('page runtime', () => {
     expect(navigate).toHaveBeenCalledWith(-1)
   })
 
+  it('falls back to window scrolling when no inner scroll root is attached', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    document.documentElement.scrollTop = 120
+    const runtime = createBrowserPageRuntime({
+      navigate: vi.fn(),
+      page: { kind: 'home', tab: 'for-you' },
+      getScrollRoot: () => null,
+    })
+
+    runtime.resetScroll()
+    runtime.scrollToTop()
+
+    expect(scrollTo).toHaveBeenNthCalledWith(1, { top: 0, behavior: 'instant' })
+    expect(document.documentElement.scrollTop).toBe(0)
+    expect(scrollTo).toHaveBeenNthCalledWith(2, { top: 0, behavior: 'smooth' })
+    scrollTo.mockRestore()
+  })
+
   it('provides a page runtime independently from the application shell context', () => {
     const runtime = createBrowserPageRuntime({
       navigate: vi.fn(),

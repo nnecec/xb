@@ -143,6 +143,61 @@ describe('sortable column canvas', () => {
     expect(screen.queryByRole('button', { name: '向右滚动一列' })).not.toBeInTheDocument()
   })
 
+  it('switches the primary column between document scroll and column scroll as auxiliary columns change', () => {
+    const assignMainScrollRef = vi.fn()
+    const { rerender } = render(
+      <SortableColumnCanvas
+        auxiliaryColumns={[]}
+        columnWidthPx={560}
+        focusedColumnId={null}
+        shouldReduceMotion
+        assignMainScrollRef={assignMainScrollRef}
+        contentMainRef={{ current: null }}
+      >
+        主列
+      </SortableColumnCanvas>,
+    )
+
+    expect(document.querySelector('[data-column-canvas]')).toHaveClass('overflow-x-clip')
+    expect(document.querySelector('[data-primary-column]')).toHaveClass('min-h-screen')
+    expect(document.querySelector('[data-primary-column]')).not.toHaveClass('overflow-hidden')
+    expect(document.querySelector('[data-primary-column] .xb-column-scroll')).toBeNull()
+    expect(assignMainScrollRef).not.toHaveBeenCalled()
+
+    rerender(
+      <SortableColumnCanvas
+        auxiliaryColumns={columns}
+        columnWidthPx={560}
+        focusedColumnId={null}
+        shouldReduceMotion
+        assignMainScrollRef={assignMainScrollRef}
+        contentMainRef={{ current: null }}
+      >
+        主列
+      </SortableColumnCanvas>,
+    )
+
+    const mainScrollNode = document.querySelector('[data-primary-column] .xb-column-scroll')
+    expect(mainScrollNode).toBeInTheDocument()
+    expect(assignMainScrollRef).toHaveBeenLastCalledWith(mainScrollNode)
+
+    rerender(
+      <SortableColumnCanvas
+        auxiliaryColumns={[]}
+        columnWidthPx={560}
+        focusedColumnId={null}
+        shouldReduceMotion
+        assignMainScrollRef={assignMainScrollRef}
+        contentMainRef={{ current: null }}
+      >
+        主列
+      </SortableColumnCanvas>,
+    )
+
+    expect(document.querySelector('[data-primary-column] .xb-column-scroll')).toBeNull()
+    expect(assignMainScrollRef.mock.lastCall?.[0]).toBeNull()
+  })
+
   it('resizes the primary column with the handle and keyboard', async () => {
     const onMainWidthChange = vi.fn(async () => {})
     render(

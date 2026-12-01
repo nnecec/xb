@@ -97,15 +97,17 @@ export function AppShell() {
 
   useEffect(() => onUnauthorized(() => setAuthDialogOpen(true)), [])
 
+  const useDocumentScroll = auxiliaryColumns.length === 0
+
   const pageRuntime = useMemo(
     () =>
       createBrowserPageRuntime({
         page,
         navigate,
-        getScrollRoot: () => readMainScrollRoot(mainRef),
+        getScrollRoot: () => (useDocumentScroll ? null : readMainScrollRoot(mainRef)),
         canGoBack: canGoBackInBrowserHistory() && page.kind !== 'home',
       }),
-    [mainRef, navigate, page],
+    [mainRef, navigate, page, useDocumentScroll],
   )
 
   const refreshTimeline = useCallback(() => {

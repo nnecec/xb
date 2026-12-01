@@ -14,10 +14,16 @@ import {
   markWeiboPageReady,
 } from '@/lib/weibo/content/page-takeover'
 import { parseWeiboUrl } from '@/lib/weibo/route/parse-weibo-url'
+import type { WorkspaceStore } from '@/lib/weibo/workspace/workspace-store'
 
 const OVERFLOW_STORAGE_KEY = 'data-xb-previous-overflow'
 const ROOT_OVERFLOW_X_STORAGE_KEY = 'data-xb-previous-root-overflow-x'
+const ROOT_OVERFLOW_Y_STORAGE_KEY = 'data-xb-previous-root-overflow-y'
 const BODY_OVERFLOW_X_STORAGE_KEY = 'data-xb-previous-body-overflow-x'
+const BODY_OVERFLOW_Y_STORAGE_KEY = 'data-xb-previous-body-overflow-y'
+const ROOT_COLOR_SCHEME_STORAGE_KEY = 'data-xb-previous-root-color-scheme'
+const ROOT_BG_STORAGE_KEY = 'data-xb-previous-root-background-color'
+const BODY_BG_STORAGE_KEY = 'data-xb-previous-body-background-color'
 const DEFAULT_UI_FONT_SIZE: UiFontSize = 14
 const UI_TEXT_SIZES = {
   '--text-xs': 12,
@@ -60,35 +66,112 @@ function clearCustomThemeVariables(container: HTMLElement) {
   }
 }
 
-function lockDocumentHorizontalOverflow() {
+function captureDocumentTakeoverStyles() {
   const root = document.documentElement
   const body = document.body
 
+  if (!root.hasAttribute(OVERFLOW_STORAGE_KEY)) {
+    root.setAttribute(OVERFLOW_STORAGE_KEY, root.style.overflow || '')
+  }
   if (!root.hasAttribute(ROOT_OVERFLOW_X_STORAGE_KEY)) {
     root.setAttribute(ROOT_OVERFLOW_X_STORAGE_KEY, root.style.overflowX)
+  }
+  if (!root.hasAttribute(ROOT_OVERFLOW_Y_STORAGE_KEY)) {
+    root.setAttribute(ROOT_OVERFLOW_Y_STORAGE_KEY, root.style.overflowY)
   }
   if (body && !root.hasAttribute(BODY_OVERFLOW_X_STORAGE_KEY)) {
     root.setAttribute(BODY_OVERFLOW_X_STORAGE_KEY, body.style.overflowX)
   }
+  if (body && !root.hasAttribute(BODY_OVERFLOW_Y_STORAGE_KEY)) {
+    root.setAttribute(BODY_OVERFLOW_Y_STORAGE_KEY, body.style.overflowY)
+  }
+  if (!root.hasAttribute(ROOT_COLOR_SCHEME_STORAGE_KEY)) {
+    root.setAttribute(ROOT_COLOR_SCHEME_STORAGE_KEY, root.style.colorScheme)
+  }
+  if (!root.hasAttribute(ROOT_BG_STORAGE_KEY)) {
+    root.setAttribute(ROOT_BG_STORAGE_KEY, root.style.backgroundColor)
+  }
+  if (body && !root.hasAttribute(BODY_BG_STORAGE_KEY)) {
+    root.setAttribute(BODY_BG_STORAGE_KEY, body.style.backgroundColor)
+  }
+}
 
+function applyDocumentTakeoverStyles({
+  useDocumentScroll,
+  isDark,
+  backgroundColor,
+}: {
+  useDocumentScroll: boolean
+  isDark: boolean
+  backgroundColor: string
+}) {
+  const root = document.documentElement
+  const body = document.body
+
+  captureDocumentTakeoverStyles()
+
+  root.style.colorScheme = isDark ? 'dark' : 'light'
+  root.style.backgroundColor = backgroundColor
+  if (body) {
+    body.style.backgroundColor = backgroundColor
+  }
+
+  if (useDocumentScroll) {
+    root.style.overflow = ''
+    root.style.overflowX = 'clip'
+    root.style.overflowY = 'visible'
+    root.scrollLeft = 0
+    if (body) {
+      body.style.overflowX = 'clip'
+      body.style.overflowY = 'visible'
+      body.scrollLeft = 0
+    }
+    return
+  }
+
+  root.style.overflow = 'hidden'
   root.style.overflowX = 'hidden'
+  root.style.overflowY = 'hidden'
   root.scrollLeft = 0
   if (body) {
     body.style.overflowX = 'hidden'
+    body.style.overflowY = ''
     body.scrollLeft = 0
   }
 }
 
-function restoreDocumentHorizontalOverflow() {
+function restoreDocumentTakeoverStyles() {
   const root = document.documentElement
-  const previousRootOverflowX = root.getAttribute(ROOT_OVERFLOW_X_STORAGE_KEY)
-  const previousBodyOverflowX = root.getAttribute(BODY_OVERFLOW_X_STORAGE_KEY)
   const body = document.body
+  const previousOverflow = root.getAttribute(OVERFLOW_STORAGE_KEY)
+  const previousRootOverflowX = root.getAttribute(ROOT_OVERFLOW_X_STORAGE_KEY)
+  const previousRootOverflowY = root.getAttribute(ROOT_OVERFLOW_Y_STORAGE_KEY)
+  const previousBodyOverflowX = root.getAttribute(BODY_OVERFLOW_X_STORAGE_KEY)
+  const previousBodyOverflowY = root.getAttribute(BODY_OVERFLOW_Y_STORAGE_KEY)
+  const previousColorScheme = root.getAttribute(ROOT_COLOR_SCHEME_STORAGE_KEY)
+  const previousRootBackground = root.getAttribute(ROOT_BG_STORAGE_KEY)
+  const previousBodyBackground = root.getAttribute(BODY_BG_STORAGE_KEY)
 
+  root.style.overflow =
+    previousOverflow !== null && previousOverflow !== '' ? previousOverflow : 'auto'
   if (previousRootOverflowX !== null) root.style.overflowX = previousRootOverflowX
+  if (previousRootOverflowY !== null && previousRootOverflowY !== '') {
+    root.style.overflowY = previousRootOverflowY
+  }
   if (previousBodyOverflowX !== null && body) body.style.overflowX = previousBodyOverflowX
+  if (previousBodyOverflowY !== null && body) body.style.overflowY = previousBodyOverflowY
+  if (previousColorScheme !== null) root.style.colorScheme = previousColorScheme
+  if (previousRootBackground !== null) root.style.backgroundColor = previousRootBackground
+  if (previousBodyBackground !== null && body) body.style.backgroundColor = previousBodyBackground
+
+  root.removeAttribute(OVERFLOW_STORAGE_KEY)
   root.removeAttribute(ROOT_OVERFLOW_X_STORAGE_KEY)
+  root.removeAttribute(ROOT_OVERFLOW_Y_STORAGE_KEY)
   root.removeAttribute(BODY_OVERFLOW_X_STORAGE_KEY)
+  root.removeAttribute(BODY_OVERFLOW_Y_STORAGE_KEY)
+  root.removeAttribute(ROOT_COLOR_SCHEME_STORAGE_KEY)
+  root.removeAttribute(ROOT_BG_STORAGE_KEY)
+  root.removeAttribute(BODY_BG_STORAGE_KEY)
 }
 
 function clearTypographyVariables(container: HTMLElement) {
@@ -158,16 +241,21 @@ export function bindShellState({
   container,
   appRoot,
   settingsStore,
+  workspaceStore,
 }: {
   container: HTMLElement
   appRoot: HTMLElement
   settingsStore: AppSettingsStore
+  workspaceStore?: WorkspaceStore
 }) {
   const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  let lastUseDocumentScroll = (workspaceStore?.getState().auxiliaryColumns.length ?? 0) === 0
 
   const applyShellState = () => {
     const settings = settingsStore.getState()
     const isDark = resolveIsDarkMode(settings.appearance.theme, mediaQuery.matches)
+    const useDocumentScroll = (workspaceStore?.getState().auxiliaryColumns.length ?? 0) === 0
+    lastUseDocumentScroll = useDocumentScroll
 
     container.classList.toggle('dark', isDark)
     container.style.colorScheme = isDark ? 'dark' : 'light'
@@ -178,9 +266,11 @@ export function bindShellState({
       ? DARK_BG_PRESETS.find((p) => p.key === settings.appearance.darkModeBgColor)
       : LIGHT_BG_PRESETS.find((p) => p.key === settings.appearance.lightModeBgColor)
 
+    let resolvedBackgroundColor = ''
     if (preset) {
       container.style.setProperty('--background', preset.background)
       container.style.setProperty('--card', preset.card)
+      resolvedBackgroundColor = preset.background
     }
 
     const customThemeCss = isDark
@@ -190,6 +280,9 @@ export function bindShellState({
       const variables = parseCustomThemeVariables(customThemeCss)
       for (const [name, value] of Object.entries(variables)) {
         container.style.setProperty(name, value)
+      }
+      if (variables['--background']) {
+        resolvedBackgroundColor = variables['--background']
       }
     }
 
@@ -209,11 +302,7 @@ export function bindShellState({
     // so Weibo's native UI is visible and functional.
     if (!isRouteSupported()) {
       container.style.display = 'none'
-      const previousOverflow = document.documentElement.getAttribute(OVERFLOW_STORAGE_KEY)
-      document.documentElement.style.overflow =
-        previousOverflow !== null && previousOverflow !== '' ? previousOverflow : 'auto'
-      document.documentElement.removeAttribute(OVERFLOW_STORAGE_KEY)
-      restoreDocumentHorizontalOverflow()
+      restoreDocumentTakeoverStyles()
       clearPageTakeover(appRoot)
       return
     }
@@ -222,27 +311,27 @@ export function bindShellState({
     container.style.removeProperty('display')
 
     if (settings.appearance.rewriteEnabled) {
-      if (!document.documentElement.hasAttribute(OVERFLOW_STORAGE_KEY)) {
-        document.documentElement.setAttribute(
-          OVERFLOW_STORAGE_KEY,
-          document.documentElement.style.overflow || '',
-        )
-      }
-      lockDocumentHorizontalOverflow()
-      document.documentElement.style.overflow = 'hidden'
+      applyDocumentTakeoverStyles({
+        useDocumentScroll,
+        isDark,
+        backgroundColor: resolvedBackgroundColor,
+      })
       applyPageTakeover(appRoot)
       return
     }
 
-    const previousOverflow = document.documentElement.getAttribute(OVERFLOW_STORAGE_KEY)
-    document.documentElement.style.overflow =
-      previousOverflow !== null && previousOverflow !== '' ? previousOverflow : 'auto'
-    document.documentElement.removeAttribute(OVERFLOW_STORAGE_KEY)
-    restoreDocumentHorizontalOverflow()
+    restoreDocumentTakeoverStyles()
     clearPageTakeover(appRoot)
   }
 
   const unsubscribe = settingsStore.subscribe(applyShellState)
+  const unsubscribeWorkspace = workspaceStore?.subscribe((state) => {
+    const nextUseDocumentScroll = state.auxiliaryColumns.length === 0
+    if (nextUseDocumentScroll !== lastUseDocumentScroll) {
+      lastUseDocumentScroll = nextUseDocumentScroll
+      applyShellState()
+    }
+  })
   const onSystemThemeChange = () => applyShellState()
 
   // Re-evaluate shell state when URL changes (SPA navigation)
@@ -273,6 +362,7 @@ export function bindShellState({
 
   return () => {
     unsubscribe()
+    unsubscribeWorkspace?.()
     window.removeEventListener('popstate', onUrlChange)
     mediaQuery.removeEventListener('change', onSystemThemeChange)
     history.pushState = originalPushState
@@ -286,11 +376,7 @@ export function bindShellState({
     container.style.removeProperty('--font-sans')
     container.style.removeProperty('--font-serif')
     container.style.removeProperty('display')
-    const previousOverflow = document.documentElement.getAttribute(OVERFLOW_STORAGE_KEY)
-    document.documentElement.style.overflow =
-      previousOverflow !== null && previousOverflow !== '' ? previousOverflow : 'auto'
-    document.documentElement.removeAttribute(OVERFLOW_STORAGE_KEY)
-    restoreDocumentHorizontalOverflow()
+    restoreDocumentTakeoverStyles()
     clearPageTakeover(appRoot)
   }
 }

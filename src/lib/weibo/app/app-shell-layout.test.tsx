@@ -183,24 +183,142 @@ describe('ShellFrame', () => {
     expect(screen.queryByRole('button', { name: '返回顶部' })).not.toBeInTheDocument()
   })
 
-  it('scrolls the main column when the pointer is over blank workspace space', () => {
+  it('uses browser document scroll when only the primary column is open and preserves scroll across layout switches', () => {
+    const mainRef = createRef<HTMLDivElement>()
+    const shellProps = {
+      pageKind: 'home' as const,
+      viewingProfileUserId: null,
+      rewriteEnabled: true,
+      theme: 'system' as const,
+      onRewriteEnabledChange: vi.fn(),
+      onThemeChange: vi.fn(),
+      onSettingsOpen: vi.fn(),
+      onComposeOpen: vi.fn(),
+      mainRef,
+    }
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AppShellContextProvider
+            value={{
+              composeTarget: null,
+              setComposeTarget: vi.fn(),
+              viewingProfileUserId: null,
+              onProfileUserIdChange: vi.fn(),
+              onHomeTabChange: vi.fn(),
+              refreshTimeline: vi.fn(),
+              onFollowGroupChange: vi.fn(),
+            }}
+          >
+            <ShellFrame {...shellProps} auxiliaryColumns={[]}>
+              <div>center content</div>
+            </ShellFrame>
+          </AppShellContextProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(document.querySelector('[data-primary-column] .xb-column-scroll')).toBeNull()
+    expect(mainRef.current).toBeNull()
+    const navigation = screen.getByRole('navigation', { name: '主导航' })
+    expect(navigation.closest('aside')?.parentElement).toHaveClass('sticky', 'top-0')
+    const gutter = document.querySelector('[data-column-canvas] > div')
+    expect(gutter).not.toBeNull()
+    expect(fireEvent.wheel(gutter!, { deltaY: 30 })).toBe(true)
+
+    document.documentElement.scrollTop = 240
+    fireEvent.scroll(window)
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AppShellContextProvider
+            value={{
+              composeTarget: null,
+              setComposeTarget: vi.fn(),
+              viewingProfileUserId: null,
+              onProfileUserIdChange: vi.fn(),
+              onHomeTabChange: vi.fn(),
+              refreshTimeline: vi.fn(),
+              onFollowGroupChange: vi.fn(),
+            }}
+          >
+            <ShellFrame
+              {...shellProps}
+              auxiliaryColumns={[{ id: 'column-1', source: { kind: 'explore' } }]}
+            >
+              <div>center content</div>
+            </ShellFrame>
+          </AppShellContextProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const main = document.querySelector<HTMLDivElement>('[data-primary-column] .xb-column-scroll')
+    expect(main).not.toBeNull()
+    expect(main!.scrollTop).toBe(240)
+    expect(document.documentElement.scrollTop).toBe(0)
+
+    main!.scrollTop = 360
+    fireEvent.scroll(main!)
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AppShellContextProvider
+            value={{
+              composeTarget: null,
+              setComposeTarget: vi.fn(),
+              viewingProfileUserId: null,
+              onProfileUserIdChange: vi.fn(),
+              onHomeTabChange: vi.fn(),
+              refreshTimeline: vi.fn(),
+              onFollowGroupChange: vi.fn(),
+            }}
+          >
+            <ShellFrame {...shellProps} auxiliaryColumns={[]}>
+              <div>center content</div>
+            </ShellFrame>
+          </AppShellContextProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(document.querySelector('[data-primary-column] .xb-column-scroll')).toBeNull()
+    expect(document.documentElement.scrollTop).toBe(360)
+  })
+
+  it('scrolls the main column when the pointer is over blank workspace space in multi-column mode', () => {
     const mainRef = createRef<HTMLDivElement>()
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <ShellFrame
-            pageKind="home"
-            viewingProfileUserId={null}
-            rewriteEnabled
-            theme="system"
-            onRewriteEnabledChange={vi.fn()}
-            onThemeChange={vi.fn()}
-            onSettingsOpen={vi.fn()}
-            onComposeOpen={vi.fn()}
-            mainRef={mainRef}
+          <AppShellContextProvider
+            value={{
+              composeTarget: null,
+              setComposeTarget: vi.fn(),
+              viewingProfileUserId: null,
+              onProfileUserIdChange: vi.fn(),
+              onHomeTabChange: vi.fn(),
+              refreshTimeline: vi.fn(),
+              onFollowGroupChange: vi.fn(),
+            }}
           >
-            <div>center content</div>
-          </ShellFrame>
+            <ShellFrame
+              pageKind="home"
+              viewingProfileUserId={null}
+              rewriteEnabled
+              theme="system"
+              onRewriteEnabledChange={vi.fn()}
+              onThemeChange={vi.fn()}
+              onSettingsOpen={vi.fn()}
+              onComposeOpen={vi.fn()}
+              auxiliaryColumns={[{ id: 'column-1', source: { kind: 'explore' } }]}
+              mainRef={mainRef}
+            >
+              <div>center content</div>
+            </ShellFrame>
+          </AppShellContextProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     )

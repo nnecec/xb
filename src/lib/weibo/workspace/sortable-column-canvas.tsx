@@ -332,7 +332,11 @@ export function SortableColumnCanvas({
   const restoringCanvasScrollRef = useRef(false)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
+  const columns = activeColumnId || isSavingOrder ? displayedColumns : auxiliaryColumns
+  const useDocumentScroll = columns.length === 0
+
   useLayoutEffect(() => {
+    if (useDocumentScroll) return
     const canvas = canvasRef.current
     if (!canvas) return
     const maxScrollLeft = Math.max(0, canvas.scrollWidth - canvas.clientWidth)
@@ -355,15 +359,14 @@ export function SortableColumnCanvas({
       window.clearTimeout(rememberTimer)
       canvas.removeEventListener('scroll', rememberScroll)
     }
-  }, [onCanvasScrollLeftChange])
+  }, [onCanvasScrollLeftChange, useDocumentScroll])
 
   useEffect(() => {
+    if (useDocumentScroll) return
     const canvas = canvasRef.current
     if (!canvas) return
     return installHorizontalSelectionScrollGuard(canvas)
-  }, [])
-
-  const columns = activeColumnId || isSavingOrder ? displayedColumns : auxiliaryColumns
+  }, [useDocumentScroll])
 
   useEffect(() => {
     if (mainResizeStartRef.current) return
@@ -511,13 +514,19 @@ export function SortableColumnCanvas({
         ref={canvasRef}
         data-column-canvas
         className={cn(
-          'min-w-0 flex-1 overflow-y-hidden',
-          shellLayout === 'x' ? 'overflow-x-hidden' : 'xb-column-scroll overflow-x-auto',
+          'min-w-0 flex-1',
+          useDocumentScroll
+            ? 'overflow-x-clip'
+            : cn(
+                'overflow-y-hidden',
+                shellLayout === 'x' ? 'overflow-x-hidden' : 'xb-column-scroll overflow-x-auto',
+              ),
         )}
       >
         <div
           className={cn(
-            'flex h-full w-max min-w-full px-3',
+            'flex w-max min-w-full px-3',
+            useDocumentScroll ? 'min-h-screen' : 'h-full',
             shellLayout === 'x' ? 'justify-center' : 'justify-center-safe',
           )}
           style={{ gap: COLUMN_CANVAS_GAP_PX }}
@@ -525,7 +534,10 @@ export function SortableColumnCanvas({
           {leading}
           <section
             data-primary-column
-            className="bg-background relative h-full shrink-0 overflow-hidden border-x"
+            className={cn(
+              'bg-background relative shrink-0 border-x',
+              useDocumentScroll ? 'min-h-screen' : 'h-full overflow-hidden',
+            )}
             style={{ width: mainColumnWidth }}
           >
             <button
@@ -544,7 +556,10 @@ export function SortableColumnCanvas({
               onLostPointerCapture={() => void finishMainResize()}
               onKeyDown={handleMainResizeKeyDown}
             />
-            <div ref={assignMainScrollRef} className="xb-column-scroll h-full overflow-y-auto">
+            <div
+              ref={useDocumentScroll ? null : assignMainScrollRef}
+              className={useDocumentScroll ? 'min-w-0' : 'xb-column-scroll h-full overflow-y-auto'}
+            >
               <main id="xb-main-content" tabIndex={-1} ref={contentMainRef} className="min-w-0">
                 {children}
               </main>
@@ -576,7 +591,7 @@ export function SortableColumnCanvas({
           </SortableContext>
         </div>
       </div>
-      {shellLayout === 'threads' ? (
+      {shellLayout === 'threads' && !useDocumentScroll ? (
         <ColumnScrollButtons
           canvasRef={canvasRef}
           columnWidthPx={columnWidthPx}
