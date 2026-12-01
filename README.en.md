@@ -30,15 +30,20 @@
 [![Edge Add-ons version](https://img.shields.io/badge/dynamic/json?label=microsoft%20edge%20add-on&query=%24.version&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fmojlbnkiahdmnfaffmelfcefohpfjjla)](https://microsoftedge.microsoft.com/addons/detail/xb/mojlbnkiahdmnfaffmelfcefohpfjjla)
 [![Landing page](https://img.shields.io/badge/website-xb--extension.vercel.app-000000?logo=vercel&logoColor=white)](https://xb-extension.vercel.app/)
 
-[![Bun](https://img.shields.io/badge/bun-1.3.14-000000?logo=bun&logoColor=white)](https://bun.sh)
-[![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![WXT](https://img.shields.io/badge/WXT-0.21-000000)](https://wxt.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Bun](https://img.shields.io/badge/bun-1.4.5-000000?logo=bun&logoColor=white)](https://bun.sh)
+[![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![WXT](https://img.shields.io/badge/WXT-0.21.5-000000)](https://wxt.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3.5-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
 ---
 
-![preview](./assets/xb_1.9.0.webp)
+<table>
+  <tr>
+    <td width="50%"><img src="./assets/xb_2.0_1.webp" alt="preview" /></td>
+    <td width="50%"><img src="./assets/xb_2.0_2.webp" alt="preview" /></td>
+  </tr>
+</table>
 
 xb strips away the noise and gives you a focused, distraction-free reading
 experience — similar to X.
@@ -77,6 +82,9 @@ the beautifully redesigned interface.
     the address bar, and auxiliary columns you can add, remove, and reorder.
     Column width uses a preset or a custom number. Dragging a column's right
     edge has a minimum width and no maximum.
+12. 🪟 **Shell layout** — Threads pins the navigation rail to the left and lets
+    columns scroll sideways. X keeps the rail beside the primary column and
+    centers that group in the window.
 
 ## Credits
 

@@ -30,15 +30,20 @@
 [![Edge Add-ons version](https://img.shields.io/badge/dynamic/json?label=microsoft%20edge%20add-on&query=%24.version&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fmojlbnkiahdmnfaffmelfcefohpfjjla)](https://microsoftedge.microsoft.com/addons/detail/xb/mojlbnkiahdmnfaffmelfcefohpfjjla)
 [![Landing page](https://img.shields.io/badge/website-xb--extension.vercel.app-000000?logo=vercel&logoColor=white)](https://xb-extension.vercel.app/)
 
-[![Bun](https://img.shields.io/badge/bun-1.3.14-000000?logo=bun&logoColor=white)](https://bun.sh)
-[![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![WXT](https://img.shields.io/badge/WXT-0.21-000000)](https://wxt.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Bun](https://img.shields.io/badge/bun-1.4.5-000000?logo=bun&logoColor=white)](https://bun.sh)
+[![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![WXT](https://img.shields.io/badge/WXT-0.21.5-000000)](https://wxt.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3.5-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
 ---
 
-![preview](./assets/xb_1.9.0.webp)
+<table>
+  <tr>
+    <td width="50%"><img src="./assets/xb_2.0_1.webp" alt="preview" /></td>
+    <td width="50%"><img src="./assets/xb_2.0_2.webp" alt="preview" /></td>
+  </tr>
+</table>
 
 xb 旨在浏览微博时去除噪音，打造一个专注、无干扰的阅读体验——就像 X 那样清爽。
 
@@ -69,6 +74,8 @@ xb 是一个浏览器插件。安装后，正常浏览微博，就能享受到�
 10. ⬇️ **自由下载** - 支持下载和批量下载微博图片和视频
 11. 📰 **多列工作区** -
     左侧导航、始终存在的主列，以及可增删、排序的附加列。列宽可选预设，或用数字自定义；拖动列右侧边缘只受最小宽度限制
+12. 🪟 **界面布局** -
+    Threads 把导航固定在左侧，列可以横向滚动。X 让导航贴着主列并整体居中
 
 ## 致谢
 
