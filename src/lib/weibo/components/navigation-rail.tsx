@@ -70,17 +70,21 @@ function NavButton({
   const accessibleLabel = showBadge ? `${ariaLabel}，有未读` : ariaLabel
   const size = showLabel ? 'default' : 'icon'
   const sharedClassName = cn(
-    showBadge && 'relative',
     showLabel && 'w-full justify-start font-medium',
     isActive && 'font-semibold',
     pressable && 'active:scale-[0.96]',
   )
-  const badge = showBadge ? (
-    <span
-      aria-hidden="true"
-      className="bg-destructive absolute top-1 right-1 size-2 rounded-full"
-    />
-  ) : null
+  const icon = (
+    <span className="relative inline-flex shrink-0">
+      {children}
+      {showBadge ? (
+        <span
+          aria-hidden="true"
+          className="bg-destructive absolute -top-1 -right-1 size-2 rounded-full"
+        />
+      ) : null}
+    </span>
+  )
   const button = href ? (
     <a
       href={href}
@@ -91,9 +95,8 @@ function NavButton({
       className={cn(buttonVariants({ variant: buttonVariant, size }), sharedClassName)}
       onClick={onClick}
     >
-      {children}
+      {icon}
       {showLabel ? <NavLabel label={label} /> : null}
-      {badge}
       {showBadge && showLabel && <span className="sr-only">，有未读</span>}
     </a>
   ) : to && !disabled ? (
@@ -104,9 +107,8 @@ function NavButton({
       className={cn(buttonVariants({ variant: buttonVariant, size }), sharedClassName)}
       onClick={onClick}
     >
-      {children}
+      {icon}
       {showLabel ? <NavLabel label={label} /> : null}
-      {badge}
       {showBadge && showLabel && <span className="sr-only">，有未读</span>}
     </Link>
   ) : (
@@ -121,9 +123,8 @@ function NavButton({
       disabled={disabled}
       static={!pressable}
     >
-      {children}
+      {icon}
       {showLabel ? <NavLabel label={label} /> : null}
-      {badge}
       {showBadge && showLabel && <span className="sr-only">，有未读</span>}
     </Button>
   )

@@ -197,6 +197,26 @@ describe('NavigationRail', () => {
     expect(screen.getByRole('link', { name: '私信，有未读' })).toBeInTheDocument()
   })
 
+  it('keeps the private message unread dot on the icon when the rail is expanded', async () => {
+    mockMatchMedia(true)
+    checkUnreadNotificationsMock.mockResolvedValue({
+      mentions: 0,
+      comments: 0,
+      likes: 0,
+      dm: 1,
+    })
+
+    renderNavigationRail()
+
+    const link = await screen.findByRole('link', { name: '私信，有未读' })
+    const dot = link.querySelector('.bg-destructive')
+    const icon = link.querySelector('svg')
+
+    expect(dot).toHaveClass('absolute', '-top-1', '-right-1')
+    expect(dot?.parentElement).not.toBe(link)
+    expect(icon && dot?.parentElement?.contains(icon)).toBe(true)
+  })
+
   it('does not poll unread counts when notifications and DMs are hidden', async () => {
     getAppSettingsStore().setState({
       ...getAppSettingsStore().getState(),
