@@ -221,7 +221,7 @@ describe('ShellFrame', () => {
     expect(document.querySelector('[data-primary-column] .xb-column-scroll')).toBeNull()
     expect(mainRef.current).toBeNull()
     const navigation = screen.getByRole('navigation', { name: '主导航' })
-    expect(navigation.closest('aside')?.parentElement).toHaveClass('sticky', 'top-0')
+    expect(navigation.closest('aside')?.parentElement).toHaveClass('sticky', 'top-0', 'self-start')
     const gutter = document.querySelector('[data-column-canvas] > div')
     expect(gutter).not.toBeNull()
     expect(fireEvent.wheel(gutter!, { deltaY: 30 })).toBe(true)

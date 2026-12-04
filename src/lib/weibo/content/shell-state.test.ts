@@ -94,7 +94,7 @@ describe('bindShellState', () => {
     expect(container.hasAttribute('data-xb-ui-font-size')).toBe(false)
   })
 
-  it('uses document vertical scroll with clipped horizontal overflow when single-column, locks in multi-column, and restores on unbind', async () => {
+  it('uses document scroll with visible root/body overflow when single-column, locks in multi-column, and restores on unbind', async () => {
     const container = document.createElement('div')
     const appRoot = document.createElement('div')
     document.documentElement.style.overflowX = 'scroll'
@@ -138,23 +138,41 @@ describe('bindShellState', () => {
     expect(document.documentElement.style.colorScheme).toBe('dark')
     expect(document.documentElement.style.backgroundColor).toBe('oklch(0.1908 0.002 106.59)')
     expect(document.body.style.backgroundColor).toBe('oklch(0.1908 0.002 106.59)')
-    expect(document.documentElement.style.overflowX).toBe('clip')
+    expect(document.documentElement.style.overflow).toBe('visible')
+    expect(document.documentElement.style.overflowX).toBe('visible')
     expect(document.documentElement.style.overflowY).toBe('visible')
-    expect(document.body.style.overflowX).toBe('clip')
+    expect(document.documentElement.style.height).toBe('auto')
+    expect(document.body.style.overflow).toBe('visible')
+    expect(document.body.style.overflowX).toBe('visible')
     expect(document.body.style.overflowY).toBe('visible')
+    expect(document.body.style.height).toBe('auto')
+
+    // 模拟 react-photo-view 打开/关闭大图时对 body.style.overflow 的保存与恢复
+    const savedBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    expect(document.documentElement.style.overflow).toBe('visible')
+    document.body.style.overflow = savedBodyOverflow
+    expect(document.body.style.overflow).toBe('visible')
 
     const columnId = await workspaceStore.getState().addColumn({ kind: 'explore' })
 
+    expect(document.documentElement.style.height).toBe('')
+    expect(document.body.style.height).toBe('')
     expect(document.documentElement.style.overflow).toBe('hidden')
     expect(document.documentElement.style.overflowX).toBe('hidden')
     expect(document.body.style.overflowX).toBe('hidden')
+    expect(document.body.style.overflowY).toBe('')
 
     await workspaceStore.getState().removeColumn(columnId)
 
-    expect(document.documentElement.style.overflowX).toBe('clip')
+    expect(document.documentElement.style.overflow).toBe('visible')
+    expect(document.documentElement.style.overflowX).toBe('visible')
     expect(document.documentElement.style.overflowY).toBe('visible')
-    expect(document.body.style.overflowX).toBe('clip')
+    expect(document.documentElement.style.height).toBe('auto')
+    expect(document.body.style.overflow).toBe('visible')
+    expect(document.body.style.overflowX).toBe('visible')
     expect(document.body.style.overflowY).toBe('visible')
+    expect(document.body.style.height).toBe('auto')
 
     cleanup()
 
@@ -165,6 +183,8 @@ describe('bindShellState', () => {
     expect(document.documentElement.style.overflowX).toBe('scroll')
     expect(document.documentElement.style.colorScheme).toBe('')
     expect(document.documentElement.style.backgroundColor).toBe('')
+    expect(document.documentElement.style.height).toBe('')
+    expect(document.body.style.height).toBe('')
     expect(document.body.style.overflowX).toBe('auto')
     expect(document.body.style.overflowY).toBe('')
     expect(document.body.style.backgroundColor).toBe('')

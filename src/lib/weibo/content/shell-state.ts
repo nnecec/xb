@@ -24,6 +24,8 @@ const BODY_OVERFLOW_Y_STORAGE_KEY = 'data-xb-previous-body-overflow-y'
 const ROOT_COLOR_SCHEME_STORAGE_KEY = 'data-xb-previous-root-color-scheme'
 const ROOT_BG_STORAGE_KEY = 'data-xb-previous-root-background-color'
 const BODY_BG_STORAGE_KEY = 'data-xb-previous-body-background-color'
+const ROOT_HEIGHT_STORAGE_KEY = 'data-xb-previous-root-height'
+const BODY_HEIGHT_STORAGE_KEY = 'data-xb-previous-body-height'
 const DEFAULT_UI_FONT_SIZE: UiFontSize = 14
 const UI_TEXT_SIZES = {
   '--text-xs': 12,
@@ -94,6 +96,22 @@ function captureDocumentTakeoverStyles() {
   if (body && !root.hasAttribute(BODY_BG_STORAGE_KEY)) {
     root.setAttribute(BODY_BG_STORAGE_KEY, body.style.backgroundColor)
   }
+  if (!root.hasAttribute(ROOT_HEIGHT_STORAGE_KEY)) {
+    root.setAttribute(ROOT_HEIGHT_STORAGE_KEY, root.style.height)
+  }
+  if (body && !root.hasAttribute(BODY_HEIGHT_STORAGE_KEY)) {
+    root.setAttribute(BODY_HEIGHT_STORAGE_KEY, body.style.height)
+  }
+}
+
+function restoreDocumentScrollHeight() {
+  const root = document.documentElement
+  const body = document.body
+  const previousRootHeight = root.getAttribute(ROOT_HEIGHT_STORAGE_KEY)
+  const previousBodyHeight = root.getAttribute(BODY_HEIGHT_STORAGE_KEY)
+
+  if (previousRootHeight !== null) root.style.height = previousRootHeight
+  if (previousBodyHeight !== null && body) body.style.height = previousBodyHeight
 }
 
 function applyDocumentTakeoverStyles({
@@ -117,23 +135,31 @@ function applyDocumentTakeoverStyles({
   }
 
   if (useDocumentScroll) {
-    root.style.overflow = ''
-    root.style.overflowX = 'clip'
-    root.style.overflowY = 'visible'
+    // 单列使用文档滚动：
+    // 1) html 必须双轴保持 overflow: visible，body 的 overflow 才会按 CSS 规范传播到视口；
+    //    否则 react-photo-view / Radix Dialog 给 body 设 overflow: hidden 时，
+    //    body 会自己变成滚动容器，导致 sticky 侧栏/顶栏脱锚消失，或配合宿主页 height: 100% 滚回顶部。
+    // 2) 横向防溢出由影子树根容器的 overflow-x-clip 兜底，不破坏 sticky。
+    // 3) html/body 设为 height: auto，避免宿主页 height: 100% 锁死文档高度。
+    root.style.height = 'auto'
+    root.style.overflow = 'visible'
     root.scrollLeft = 0
     if (body) {
-      body.style.overflowX = 'clip'
-      body.style.overflowY = 'visible'
+      body.style.height = 'auto'
+      body.style.overflow = 'visible'
       body.scrollLeft = 0
     }
     return
   }
+
+  restoreDocumentScrollHeight()
 
   root.style.overflow = 'hidden'
   root.style.overflowX = 'hidden'
   root.style.overflowY = 'hidden'
   root.scrollLeft = 0
   if (body) {
+    body.style.overflow = ''
     body.style.overflowX = 'hidden'
     body.style.overflowY = ''
     body.scrollLeft = 0
@@ -158,11 +184,15 @@ function restoreDocumentTakeoverStyles() {
   if (previousRootOverflowY !== null && previousRootOverflowY !== '') {
     root.style.overflowY = previousRootOverflowY
   }
-  if (previousBodyOverflowX !== null && body) body.style.overflowX = previousBodyOverflowX
-  if (previousBodyOverflowY !== null && body) body.style.overflowY = previousBodyOverflowY
+  if (body) {
+    body.style.overflow = ''
+    if (previousBodyOverflowX !== null) body.style.overflowX = previousBodyOverflowX
+    if (previousBodyOverflowY !== null) body.style.overflowY = previousBodyOverflowY
+  }
   if (previousColorScheme !== null) root.style.colorScheme = previousColorScheme
   if (previousRootBackground !== null) root.style.backgroundColor = previousRootBackground
   if (previousBodyBackground !== null && body) body.style.backgroundColor = previousBodyBackground
+  restoreDocumentScrollHeight()
 
   root.removeAttribute(OVERFLOW_STORAGE_KEY)
   root.removeAttribute(ROOT_OVERFLOW_X_STORAGE_KEY)
@@ -172,6 +202,8 @@ function restoreDocumentTakeoverStyles() {
   root.removeAttribute(ROOT_COLOR_SCHEME_STORAGE_KEY)
   root.removeAttribute(ROOT_BG_STORAGE_KEY)
   root.removeAttribute(BODY_BG_STORAGE_KEY)
+  root.removeAttribute(ROOT_HEIGHT_STORAGE_KEY)
+  root.removeAttribute(BODY_HEIGHT_STORAGE_KEY)
 }
 
 function clearTypographyVariables(container: HTMLElement) {
