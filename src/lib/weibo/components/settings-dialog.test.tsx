@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from 'zustand'
 
-import { DEFAULT_APP_SETTINGS, type AppSettings } from '@/lib/app-settings'
+import { DEFAULT_APP_SETTINGS, normalizeAppSettings, type AppSettings } from '@/lib/app-settings'
 import {
   createWorkspaceStore,
   resetWorkspaceStoreForTest,
@@ -52,6 +52,7 @@ const mockSettings: AppSettings & {
 vi.mock('@/lib/app-settings-store', () => ({
   useAppSettings: vi.fn((selector) => selector(mockSettings)),
   useShallow: vi.fn((selector) => selector),
+  getAppSettingsStore: vi.fn(() => ({ getState: () => mockSettings })),
 }))
 
 vi.mock('@/lib/weibo/workspace/workspace-store', async () => {
@@ -364,6 +365,50 @@ describe('SettingsDialog', () => {
     await user.click(screen.getByRole('button', { name: '关于' }))
     expect(screen.getByRole('link', { name: 'xb 官网' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'GitHub' })).toBeInTheDocument()
+  })
+
+  // 导出全部设置为 JSON，默认文件名 xb自定义设置.json
+  it('exports all settings as JSON with the default filename', async () => {
+    const user = userEvent.setup()
+    const write = vi.fn().mockResolvedValue(undefined)
+    const close = vi.fn().mockResolvedValue(undefined)
+    const showSaveFilePicker = vi.fn().mockResolvedValue({
+      createWritable: vi.fn().mockResolvedValue({ write, close }),
+    })
+    vi.stubGlobal('showSaveFilePicker', showSaveFilePicker)
+
+    render(<SettingsDialog open onOpenChange={() => {}} />)
+    await user.click(screen.getByRole('button', { name: '高级' }))
+    await user.click(screen.getByRole('button', { name: '导出设置' }))
+
+    await waitFor(() => expect(write).toHaveBeenCalledOnce())
+    expect(showSaveFilePicker).toHaveBeenCalledWith(
+      expect.objectContaining({ suggestedName: 'xb自定义设置.json' }),
+    )
+    expect(JSON.parse(write.mock.calls[0]?.[0] as string)).toMatchObject({
+      appearance: DEFAULT_APP_SETTINGS.appearance,
+      feed: DEFAULT_APP_SETTINGS.feed,
+    })
+    vi.unstubAllGlobals()
+  })
+
+  // 导入 JSON 文件后用其内容覆盖当前设置
+  it('imports settings from a JSON file and overwrites current settings', async () => {
+    const user = userEvent.setup()
+    const imported = { appearance: { theme: 'dark' }, feed: { browsingHistoryLimit: 500 } }
+    render(<SettingsDialog open onOpenChange={() => {}} />)
+    await user.click(screen.getByRole('button', { name: '高级' }))
+
+    const file = new File([JSON.stringify(imported)], 'xb自定义设置.json', {
+      type: 'application/json',
+    })
+    fireEvent.change(screen.getByLabelText('选择导入的设置文件'), {
+      target: { files: [file] },
+    })
+
+    await waitFor(() =>
+      expect(mockUpdateSettings).toHaveBeenCalledWith(normalizeAppSettings(imported)),
+    )
   })
 
   it('calls onOpenChange from the accessible close button', async () => {

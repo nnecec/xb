@@ -39,9 +39,19 @@ import {
   type FontFamilyClass,
   type UserTheme,
 } from '@/lib/app-settings'
-import { type AppSettingsStoreState, useAppSettings, useShallow } from '@/lib/app-settings-store'
+import {
+  getAppSettingsStore,
+  type AppSettingsStoreState,
+  useAppSettings,
+  useShallow,
+} from '@/lib/app-settings-store'
 import { CUSTOM_THEME_PRESETS } from '@/lib/custom-theme'
 import { isRemoteFont, loadFont, type RemoteFontFamily } from '@/lib/font-loader'
+import {
+  parseAppSettingsJson,
+  saveSettingsJsonFile,
+  serializeAppSettings,
+} from '@/lib/settings-backup'
 import { browsingHistoryStore } from '@/lib/weibo/hooks/use-browsing-history'
 
 import { SettingsCardsSection, SettingsFeedSection } from './settings-content-section'
@@ -108,6 +118,7 @@ export function SettingsDialog({ open, onOpenChange, forceMount = false }: Setti
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [fontFamilyLoading, setFontFamilyLoading] = useState(false)
   const settingsMainRef = useRef<HTMLElement>(null)
+  const importSettingsInputRef = useRef<HTMLInputElement>(null)
   const saveSequenceRef = useRef(0)
   const retrySaveRef = useRef<(() => void) | null>(null)
 
@@ -302,6 +313,32 @@ export function SettingsDialog({ open, onOpenChange, forceMount = false }: Setti
     })
   }
 
+  // 将当前全部设置导出为 JSON，优先弹出系统保存对话框选择文件夹
+  async function handleExportSettings() {
+    const result = await saveSettingsJsonFile(
+      serializeAppSettings(getAppSettingsStore().getState()),
+    )
+    if (result === 'saved') toast.success('设置已导出')
+    if (result === 'failed') toast.error('导出设置失败')
+  }
+
+  // 读取导入的 JSON 文件，解析后覆盖当前全部设置项
+  async function handleImportSettingsFile(file: File) {
+    let imported: ReturnType<typeof parseAppSettingsJson>
+    try {
+      imported = parseAppSettingsJson(await file.text())
+    } catch {
+      imported = null
+    }
+    if (!imported) {
+      toast.error('导入失败：文件不是有效的 xb 设置 JSON')
+      return
+    }
+    await trackedUpdateSettings(imported)
+    browsingHistoryStore.getState().trimToLimit(imported.feed.browsingHistoryLimit)
+    toast.success('设置已导入')
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContentMaybeForced forceMount={forceMount}>
@@ -484,6 +521,42 @@ export function SettingsDialog({ open, onOpenChange, forceMount = false }: Setti
                           }))}
                           onChange={handleBrowsingHistoryLimitChange}
                         />
+                      </Field>
+                      {/* 设置备份：导出全部设置为 JSON，或导入 JSON 覆盖当前设置 */}
+                      <Field
+                        label="设置备份"
+                        description="通过JSON文件，导出全部设置，或导入覆盖当前设置"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleExportSettings()}
+                          >
+                            导出设置
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => importSettingsInputRef.current?.click()}
+                          >
+                            导入设置
+                          </Button>
+                          <input
+                            ref={importSettingsInputRef}
+                            type="file"
+                            accept="application/json,.json"
+                            aria-label="选择导入的设置文件"
+                            className="hidden"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0]
+                              event.target.value = ''
+                              if (file) void handleImportSettingsFile(file)
+                            }}
+                          />
+                        </div>
                       </Field>
                     </SettingsSection>
 

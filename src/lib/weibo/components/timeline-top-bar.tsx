@@ -21,7 +21,10 @@ import {
   isColumnToolbarControlTarget,
   useColumnControls,
 } from '@/lib/weibo/workspace/column-controls'
-import { ColumnRefreshButton } from '@/lib/weibo/workspace/column-page-toolbar'
+import {
+  ColumnRefreshButton,
+  useColumnRefreshRegistration,
+} from '@/lib/weibo/workspace/column-page-toolbar'
 
 export interface TimelineTopBarOption<Value extends string = string> {
   value: Value
@@ -61,8 +64,35 @@ export function TimelineTopBar<TitleValue extends string = string>({
 }: TimelineTopBarProps<TitleValue>) {
   const runtime = usePageRuntime()
   const columnControls = useColumnControls()
-  const scrollColumnToTop = () => {
-    runtime.scrollToTop()
+  // 页面通过上下文注册的刷新能力
+  const columnRefreshRegistration = useColumnRefreshRegistration()
+  // 判断当前列或文档是否已经滚动到顶部
+  const isAtTop = () => {
+    const scrollRoot = runtime.scrollRootRef.current
+    if (scrollRoot) return scrollRoot.scrollTop <= 0
+    const scrollTop =
+      window.scrollY || document.documentElement.scrollTop || document.body.scrollTop
+    return scrollTop <= 0
+  }
+  // 优先使用页面传入的 onRefresh，其次使用列内注册的刷新
+  const refreshPage = () => {
+    if (onRefresh) {
+      onRefresh()
+      return
+    }
+    columnRefreshRegistration?.refresh()
+  }
+  // 点击顶栏空白处：不在顶部先回顶，已在顶部则刷新当前页面
+  const scrollColumnToTopThenRefresh = () => {
+    if (!isAtTop()) {
+      runtime.scrollToTop()
+      return
+    }
+    const isRefreshingPage = onRefresh
+      ? isRefreshing
+      : (columnRefreshRegistration?.isRefreshing ?? false)
+    if (isRefreshingPage) return
+    refreshPage()
   }
   const headerClassName = useImmersiveHeaderClassName(
     'bg-background/70 border-border/40 sticky top-0 z-50 border-b backdrop-blur-lg',
@@ -82,18 +112,20 @@ export function TimelineTopBar<TitleValue extends string = string>({
         className={headerClassName}
         onClick={(event) => {
           if (isColumnToolbarControlTarget(event.target)) return
-          scrollColumnToTop()
+          scrollColumnToTopThenRefresh()
         }}
       >
         <h1 className="sr-only">{title}</h1>
-        <div className="relative flex min-h-16 items-center justify-between px-3">
+        {/* 顶栏主体高度 56px，左右留白 12px */}
+        <div className="relative flex min-h-14 items-center justify-between px-3">
           <div className="flex min-w-0 items-center">
             {columnControls}
+            {/* 返回按钮使用 icon-xl 放大点击区域 */}
             {!columnControls && runtime.canGoBack ? (
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-xl"
                 aria-label="返回"
                 data-column-control
                 className="shrink-0"
@@ -102,10 +134,12 @@ export function TimelineTopBar<TitleValue extends string = string>({
                 <ArrowLeft />
               </Button>
             ) : null}
+            {/* 标题按钮使用 topbar 尺寸：48px 高，宽度随内容 */}
             {showMenu ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
+                    size="topbar"
                     variant="ghost"
                     className="min-w-0"
                     data-column-control
@@ -153,11 +187,12 @@ export function TimelineTopBar<TitleValue extends string = string>({
 
           <div className="flex shrink-0 items-center gap-1">
             {rightAction}
+            {/* 刷新按钮与返回按钮同为 icon-xl */}
             {onRefresh ? (
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-xl"
                 aria-label="刷新"
                 data-column-control
                 onPointerDown={(event) => event.stopPropagation()}

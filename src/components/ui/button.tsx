@@ -30,6 +30,10 @@ const buttonVariants = cva(
         'icon-sm':
           'size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
         'icon-lg': 'size-9',
+        // 48px 方形大图标按钮（顶栏返回/刷新等）
+        'icon-xl': 'size-12 gap-1.5',
+        // 顶栏标题按钮：48px 高，宽度随内容
+        topbar: 'h-12 gap-1.5 px-3',
       },
     },
     defaultVariants: {

@@ -593,9 +593,10 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
           timelineCardClassName,
           role === 'quoted' &&
             '-mx-4 rounded-none border-0 bg-muted/55 shadow-none sm:mx-0 sm:rounded-xl',
-          effectiveDensity === 'compact' && 'gap-3 py-3',
-          effectiveDensity === 'standard' && 'gap-4 py-4',
-          effectiveDensity === 'relaxed' && 'gap-5 py-5',
+          // 收紧卡片上下留白与区块间距，减少操作栏周边空白
+          effectiveDensity === 'compact' && 'gap-1.5 py-1.5',
+          effectiveDensity === 'standard' && 'gap-2 py-2',
+          effectiveDensity === 'relaxed' && 'gap-3 py-3',
           canNavigate &&
             'cursor-pointer focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:outline-none',
         )}

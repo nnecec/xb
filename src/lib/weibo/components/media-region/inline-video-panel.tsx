@@ -61,11 +61,12 @@ export function InlineVideoPanel({
           onPictureInPictureChange={onPictureInPictureChange}
         />
       </AspectRatio>
+      {/* 返回按钮使用 icon-xl 放大点击区域 */}
       {onBack ? (
         <Button
           type="button"
           variant="secondary"
-          size="sm"
+          size="icon-xl"
           className="bg-background/80 absolute top-2 left-2 z-40 shadow-sm backdrop-blur"
           onClick={(event) => {
             event.stopPropagation()

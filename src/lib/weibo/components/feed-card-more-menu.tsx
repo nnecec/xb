@@ -83,7 +83,8 @@ export function FeedCardMoreMenu({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            // 与顶栏图标按钮统一，使用 48px 大点击区域
+            size="icon-xl"
             className={cn('shrink-0', className)}
             aria-label="更多操作"
             onClick={(event) => {

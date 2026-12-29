@@ -81,7 +81,8 @@ function FeedActionButton({
       aria-expanded={ariaExpanded}
       aria-busy={ariaBusy || undefined}
       disabled={disabled}
-      className={cn('group rounded-full py-2 font-normal', prominent && 'h-10', tint)}
+      // 缩小按钮上下内边距，让操作栏更紧凑
+      className={cn('group rounded-full py-1 font-normal', prominent && 'h-10', tint)}
       onClick={onClick}
     >
       {icon}

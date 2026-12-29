@@ -188,11 +188,12 @@ function StatusDetailTopBar({
         <div className="relative flex min-h-16 items-center justify-between gap-3 px-3">
           <div className="flex min-w-0 items-center gap-2">
             {columnControls}
+            {/* 返回按钮使用 icon-xl 放大点击区域 */}
             {!columnControls && canGoBack ? (
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-xl"
                 aria-label="返回微博列表"
                 data-column-control
                 className="shrink-0"

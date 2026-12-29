@@ -15,6 +15,7 @@ import {
   createBrowserPageRuntime,
   PageRuntimeProvider,
 } from '@/lib/weibo/app/page-runtime'
+import { useBackspaceBack } from '@/lib/weibo/app/use-backspace-back'
 import { AuthRequiredDialog } from '@/lib/weibo/components/auth-required-dialog'
 import { CommentModal } from '@/lib/weibo/components/comment-modal'
 import { ComposeDialog } from '@/lib/weibo/components/compose-dialog'
@@ -108,6 +109,11 @@ export function AppShell() {
         canGoBack: canGoBackInBrowserHistory() && page.kind !== 'home',
       }),
     [mainRef, navigate, page, useDocumentScroll],
+  )
+  // 全局 Backspace 返回：首页无效
+  useBackspaceBack(
+    pageRuntime.back,
+    rewriteEnabled && page.kind !== 'unsupported' && page.kind !== 'home',
   )
 
   const refreshTimeline = useCallback(() => {

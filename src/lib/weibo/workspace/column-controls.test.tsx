@@ -12,12 +12,16 @@ import {
 } from './column-controls'
 import { ColumnPageChromeProvider, useColumnPageRefresh } from './column-page-toolbar'
 
-function RefreshRegistration() {
-  useColumnPageRefresh(() => {}, false)
+// 模拟列内页面通过上下文注册刷新函数
+function RefreshRegistration({ refresh = () => {} }: { refresh?: () => void }) {
+  useColumnPageRefresh(refresh, false)
   return null
 }
 
-function renderToolbar(runtime: Pick<PageRuntime, 'scrollToTop'> & Partial<PageRuntime>) {
+function renderToolbar(
+  runtime: Pick<PageRuntime, 'scrollToTop'> & Partial<PageRuntime>,
+  { refresh }: { refresh?: () => void } = {},
+) {
   const scrollRootRef = { current: document.createElement('div') }
   render(
     <PageRuntimeProvider
@@ -34,7 +38,7 @@ function renderToolbar(runtime: Pick<PageRuntime, 'scrollToTop'> & Partial<PageR
       }}
     >
       <ColumnPageChromeProvider active>
-        <RefreshRegistration />
+        <RefreshRegistration refresh={refresh} />
         <ColumnToolbarDragProvider
           listeners={{ onPointerDown: vi.fn() }}
           setActivatorNodeRef={() => {}}
@@ -82,13 +86,28 @@ describe('column toolbar dragging', () => {
     expect(onPointerDown).toHaveBeenCalledOnce()
   })
 
-  it('scrolls the column to the top when the toolbar title is clicked', () => {
+  it('scrolls the column to the top when the toolbar title is clicked while not at top', () => {
     const scrollToTop = vi.fn()
-    renderToolbar({ scrollToTop })
+    const refresh = vi.fn()
+    const scrollRootRef = renderToolbar({ scrollToTop }, { refresh })
+    // 模拟页面已向下滚动一段距离
+    scrollRootRef.current!.scrollTop = 200
 
     fireEvent.click(screen.getByRole('heading', { name: '热搜' }))
     expect(scrollToTop).toHaveBeenCalledOnce()
+    expect(refresh).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: '刷新' })).toBeEnabled()
+  })
+
+  it('refreshes the page when the toolbar title is clicked while already at top', () => {
+    const scrollToTop = vi.fn()
+    const refresh = vi.fn()
+    renderToolbar({ scrollToTop }, { refresh })
+
+    // 初始 scrollTop 为 0，已在顶部，点击应触发刷新
+    fireEvent.click(screen.getByRole('heading', { name: '热搜' }))
+    expect(scrollToTop).not.toHaveBeenCalled()
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('keeps the refresh button from scrolling the column', () => {
