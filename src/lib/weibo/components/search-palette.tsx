@@ -52,7 +52,7 @@ export function SearchPalette({ showLabel = true }: { showLabel?: boolean }) {
       <Button
         type="button"
         variant="ghost"
-        className={showLabel ? 'w-full justify-start' : undefined}
+        className={showLabel ? 'w-full justify-start pl-2 font-medium' : undefined}
         size={showLabel ? 'default' : 'icon'}
         aria-label="搜索"
         onClick={() => setOpen(true)}
