@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: '>=26.13.0 <27'
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -100,7 +100,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: '>=26.13.0 <27'
 
       - uses: oven-sh/setup-bun@v2
         with:
