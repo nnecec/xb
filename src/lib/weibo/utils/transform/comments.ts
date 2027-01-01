@@ -11,7 +11,7 @@ import { getStatusAuthor } from './author'
 import { extractEmoticonsFromHtml, stripEntityTokens, stripHtmlTags } from './helpers'
 import { getImageUrlStructs, toCommentImages } from './images'
 import { toFeedItem } from './status'
-import { getStatusId, getStatusText, toUrlEntities } from './text-entities'
+import { getStatusId, getStatusText, toTopicEntities, toUrlEntities } from './text-entities'
 
 /**
  * Converts Weibo comment to CommentItem format.
@@ -43,6 +43,7 @@ export function toCommentItem(comment: WeiboStatus): CommentItem {
   return {
     id: getStatusId(comment),
     text: normalizedCommentText,
+    topicEntities: toTopicEntities(comment),
     createdAtLabel: formatCreatedAt(comment.created_at ?? ''),
     author: getStatusAuthor(comment.user),
     likeCount: Number(comment.like_counts ?? 0),
@@ -55,6 +56,7 @@ export function toCommentItem(comment: WeiboStatus): CommentItem {
       ? {
           id: getStatusId(comment.reply_comment),
           text: normalizedReplyCommentText,
+          topicEntities: toTopicEntities(comment.reply_comment),
           author: getStatusAuthor(comment.reply_comment.user),
           ...(Object.keys(extractEmoticonsFromHtml(comment.reply_comment.text)).length > 0
             ? { emoticons: extractEmoticonsFromHtml(comment.reply_comment.text) }

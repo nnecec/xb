@@ -32,7 +32,6 @@ const BASE_COLUMN_OPTIONS: ColumnOption[] = [
   { source: { kind: 'explore' } },
   { source: { kind: 'notifications' } },
   { source: { kind: 'hot-search' } },
-  { source: { kind: 'search-entry' } },
   { source: { kind: 'history' } },
   { source: { kind: 'followed-super-topics' } },
 ]

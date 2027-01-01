@@ -4,7 +4,7 @@ import type {
   WeiboEmoticonGroup,
   WeiboEmoticonItem,
 } from '@/lib/weibo/models/emoticon'
-import type { CommentItem, StatusCommentsPage } from '@/lib/weibo/models/status'
+import type { CommentItem, StatusCommentsPage, StatusRepostsPage } from '@/lib/weibo/models/status'
 import type { StatusDetail } from '@/lib/weibo/models/status'
 import type { CommentFilterOption } from '@/lib/weibo/models/status'
 import type { WeiboStatus } from '@/lib/weibo/models/weibo-api'
@@ -166,5 +166,32 @@ export async function loadFeedComments(statusId: string, uid: string): Promise<F
   return {
     items: adapted.items,
     totalNumber,
+  }
+}
+
+export async function loadStatusReposts(
+  statusId: string,
+  page: string | null = null,
+  surface: 'feed' | 'detail' = 'detail',
+): Promise<StatusRepostsPage> {
+  const pageNumber = Number(page ?? 1)
+  const payload = await wbGet<Record<string, unknown>>(WEIBO_ENDPOINTS.statusReposts, {
+    id: statusId,
+    page: pageNumber,
+    ...(surface === 'feed' ? { moduleID: 'feed', type: 'feed' } : { moduleID: 'feed', count: 20 }),
+  })
+  const rawItems = Array.isArray(payload.data)
+    ? payload.data
+    : Array.isArray(payload.reposts)
+      ? payload.reposts
+      : []
+  const items = rawItems
+    .filter((item): item is WeiboStatus => isWeiboStatusLike(item))
+    .map((item) => toCommentItem(item))
+  return {
+    items,
+    nextCursor:
+      Number(payload.max_page) > pageNumber && items.length > 0 ? String(pageNumber + 1) : null,
+    ...(typeof payload.total_number === 'number' ? { total: payload.total_number } : {}),
   }
 }

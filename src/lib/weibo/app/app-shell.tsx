@@ -19,11 +19,13 @@ import { AuthRequiredDialog } from '@/lib/weibo/components/auth-required-dialog'
 import { CommentModal } from '@/lib/weibo/components/comment-modal'
 import { ComposeDialog } from '@/lib/weibo/components/compose-dialog'
 import { GenImageDialogProvider } from '@/lib/weibo/components/gen-image-dialog-context'
+import { RepostsDialog } from '@/lib/weibo/components/reposts-dialog'
 import { SettingsDialog } from '@/lib/weibo/components/settings-dialog'
 import { type StatusCardHost, StatusCardHostProvider } from '@/lib/weibo/components/status-card'
 import { followGroupsQueryOptions } from '@/lib/weibo/data/weibo-data'
 import { composeTargetFromFeedItem, type ComposeTarget } from '@/lib/weibo/models/compose'
 import { getDefaultFollowGroupForHomeTab } from '@/lib/weibo/models/explore-utils'
+import type { FeedItem } from '@/lib/weibo/models/feed'
 import { homeTimelinePathFromTab } from '@/lib/weibo/route/home-timeline-path'
 import { useWeiboPage } from '@/lib/weibo/route/use-weibo-page'
 import { onUnauthorized } from '@/lib/weibo/services/auth-events'
@@ -69,6 +71,7 @@ export function AppShell() {
     })),
   )
   const [composeTarget, setComposeTarget] = useState<ComposeTarget | null>(null)
+  const [repostsStatus, setRepostsStatus] = useState<FeedItem | null>(null)
   const [viewingProfileUserId, setViewingProfileUserId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
@@ -195,6 +198,7 @@ export function AppShell() {
     () => ({
       openStatus: pageRuntime.openStatus,
       composeStatus: (status, mode) => setComposeTarget(composeTargetFromFeedItem(status, mode)),
+      viewReposts: setRepostsStatus,
     }),
     [pageRuntime],
   )
@@ -272,6 +276,14 @@ export function AppShell() {
             {composeModal}
             <ComposeDialog open={composeOpen} onOpenChange={setComposeOpen} />
             <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+            <RepostsDialog
+              statusId={repostsStatus?.id ?? ''}
+              open={repostsStatus !== null}
+              surface="feed"
+              onOpenChange={(open) => {
+                if (!open) setRepostsStatus(null)
+              }}
+            />
             <Suspense fallback={null}>
               <GenImageDialog />
             </Suspense>

@@ -26,6 +26,7 @@ import { UserIcon } from '@/components/ui/user'
 import { ZapOffIcon } from '@/components/ui/zap-off'
 import type { AppTheme } from '@/lib/app-settings'
 import { useAppSettings, useShallow } from '@/lib/app-settings-store'
+import { SearchPalette } from '@/lib/weibo/components/search-palette'
 import { ThemeModeToggle } from '@/lib/weibo/components/theme-mode-toggle'
 import {
   hasDmBadge,
@@ -425,6 +426,8 @@ export function NavigationRail({
                 <UserIcon aria-hidden="true" data-icon={isCollapsed ? undefined : 'inline-start'} />
               </NavButton>
             )}
+
+            <SearchPalette showLabel={!isCollapsed} />
 
             {showCompose && (
               <div className="mt-2">

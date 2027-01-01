@@ -35,7 +35,6 @@ export type ColumnSource =
   | { kind: 'history' }
   | { kind: 'hot-search'; type?: HotSearchType }
   | { kind: 'followed-super-topics' }
-  | { kind: 'search-entry' }
 
 export interface AuxiliaryColumn {
   id: string
@@ -71,7 +70,6 @@ export interface WorkspaceStoreState extends WorkspaceSnapshot {
     location: ColumnNavigationLocation | null,
     baseLocation?: ColumnNavigationLocation | null,
   ) => Promise<void>
-  setColumnSearch: (columnId: string, query: string, activeQuery: string) => Promise<void>
   setHotSearchType: (columnId: string, type: HotSearchType) => Promise<void>
   setColumnWidth: (columnId: string, width: number) => Promise<void>
   resetColumnWidths: () => Promise<void>
@@ -247,8 +245,6 @@ function normalizeColumnSource(value: unknown): ColumnSource | null {
     return { kind: 'followed-super-topics' }
   }
 
-  if (value.kind === 'search-entry') return { kind: 'search-entry' }
-
   return null
 }
 
@@ -278,8 +274,6 @@ export function columnSourceIdentity(source: ColumnSource): string {
       return JSON.stringify([source.kind])
     case 'history':
     case 'followed-super-topics':
-    case 'search-entry':
-      return JSON.stringify([source.kind])
     case 'hot-search':
       return JSON.stringify([source.kind])
   }
@@ -325,8 +319,6 @@ export function columnSourceTitle(source: ColumnSource): string {
       return '社会'
     case 'followed-super-topics':
       return '我关注的超话'
-    case 'search-entry':
-      return '搜索'
   }
 }
 
@@ -423,7 +415,6 @@ function normalizeWorkspace(value: unknown): WorkspaceSnapshot {
       'history',
       'hot-search',
       'followed-super-topics',
-      'search-entry',
     ] as const) {
       if (typeof value.columnWidths[kind] === 'number') {
         columnWidths[kind] = normalizeColumnWidth(value.columnWidths[kind])
@@ -598,21 +589,6 @@ export function createWorkspaceStore(
             nextColumn.lastLocation = location ?? undefined
             if (baseLocation !== undefined) nextColumn.lastBaseLocation = baseLocation ?? undefined
             return nextColumn
-          }),
-        }))
-      },
-      async setColumnSearch(columnId, query, activeQuery) {
-        await updateAndPersist((snapshot) => ({
-          ...snapshot,
-          auxiliaryColumns: snapshot.auxiliaryColumns.map((column) => {
-            if (column.id !== columnId) return column
-            return {
-              ...column,
-              ...(query ? { searchQuery: query } : { searchQuery: undefined }),
-              ...(activeQuery
-                ? { searchActiveQuery: activeQuery }
-                : { searchActiveQuery: undefined }),
-            }
           }),
         }))
       },

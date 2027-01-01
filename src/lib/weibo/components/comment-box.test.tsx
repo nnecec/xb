@@ -37,6 +37,11 @@ const commentTarget: ComposeTarget = {
   excerpt: 'hello',
 }
 
+const repostTarget: ComposeTarget = {
+  ...commentTarget,
+  mode: 'repost',
+}
+
 function createFeedItem(): FeedItem {
   return {
     id: 'status-1',
@@ -83,6 +88,24 @@ describe('CommentBox', () => {
   it('disables submit when comment text is empty', () => {
     renderCommentBox()
     expect(screen.getByRole('button', { name: '发布评论' })).toBeDisabled()
+  })
+
+  it('submits a repost from the inline compose box', async () => {
+    const { submitComposeAction } = await import('@/lib/weibo/data/weibo-io')
+    vi.mocked(submitComposeAction).mockResolvedValueOnce(undefined)
+    renderCommentBox(repostTarget)
+
+    fireEvent.change(screen.getByRole('textbox', { name: '转发内容' }), {
+      target: { value: 'adding a thought' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '转发微博' }))
+
+    await waitFor(() =>
+      expect(vi.mocked(submitComposeAction)).toHaveBeenCalledWith(
+        { target: repostTarget, text: 'adding a thought', alsoSecondaryAction: false },
+        expect.anything(),
+      ),
+    )
   })
 
   it('submits a comment and clears the textarea on success', async () => {

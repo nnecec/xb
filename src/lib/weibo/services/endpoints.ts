@@ -7,6 +7,7 @@ export const WEIBO_ENDPOINTS = {
   sideCards: '/ajax/side/cards',
   statusDetail: '/ajax/statuses/show',
   statusComments: '/ajax/statuses/buildComments',
+  statusReposts: '/ajax/statuses/repostTimeline',
   statusLongText: '/ajax/statuses/longtext',
   statusConfig: '/ajax/statuses/config',
   setLike: '/ajax/statuses/setLike',

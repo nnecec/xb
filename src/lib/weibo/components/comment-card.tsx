@@ -197,7 +197,11 @@ export const CommentCard = memo(function CommentCard({
 
         <div className={cn('whitespace-pre-wrap text-foreground', textClassName)}>
           <StatusText
-            item={{ emoticons: item.emoticons, urlEntities: item.urlEntities }}
+            item={{
+              emoticons: item.emoticons,
+              urlEntities: item.urlEntities,
+              topicEntities: item.topicEntities,
+            }}
             text={item.text || ''}
             imageDisplay={commentCardImageDisplay}
           />

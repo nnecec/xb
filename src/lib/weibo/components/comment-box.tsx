@@ -50,6 +50,10 @@ export function CommentBox({
       setAlsoSecondaryAction(false)
       if (target.mode === 'comment') {
         refreshStatusCommentLists(queryClient, target.statusId)
+      } else {
+        void queryClient.invalidateQueries({
+          queryKey: ['weibo', 'status-reposts', target.statusId],
+        })
       }
       onSubmitSuccess?.()
     },

@@ -200,7 +200,6 @@ describe('workspace store', () => {
         search: profileSearch,
       }),
     ).not.toBe(columnSourceIdentity({ kind: 'profile', profileSource: 'u', profileId: '123' }))
-    expect(columnSourceIdentity({ kind: 'search-entry' })).toBe('["search-entry"]')
     expect(
       columnSourceIdentity({
         kind: 'explore',
@@ -429,8 +428,8 @@ describe('workspace store', () => {
     )
 
     expect(store.getState()).toMatchObject({
-      auxiliaryColumns: [{ id: 'search-column', source: { kind: 'search-entry' } }],
-      focusedColumnId: 'search-column',
+      auxiliaryColumns: [],
+      focusedColumnId: null,
     })
     cleanup()
     expect(storageChanges.removeListener).toHaveBeenCalledWith(listener)

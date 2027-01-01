@@ -247,6 +247,38 @@ describe('StatusCard module', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('expands repost previews in Weibo mode instead of opening the compose dialog', () => {
+    getAppSettingsStore().setState({
+      feed: { ...getAppSettingsStore().getState().feed, feedInteractionMode: 'weibo' },
+    })
+    const host = { openStatus: vi.fn(), composeStatus: vi.fn() }
+    renderCard(createStatus('root'), host)
+
+    const button = screen.getByRole('button', { name: '展开转发，3 次转发' })
+    fireEvent.click(button)
+
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(host.composeStatus).not.toHaveBeenCalled()
+  })
+
+  it('switches inline comments and reposts like mutually exclusive tabs', () => {
+    getAppSettingsStore().setState({
+      feed: { ...getAppSettingsStore().getState().feed, feedInteractionMode: 'weibo' },
+    })
+    renderCard(createStatus('root'))
+
+    const comments = screen.getByRole('button', { name: '展开精选评论，2 条评论' })
+    const reposts = screen.getByRole('button', { name: '展开转发，3 次转发' })
+
+    fireEvent.click(comments)
+    expect(comments).toHaveAttribute('aria-expanded', 'true')
+    expect(reposts).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(reposts)
+    expect(reposts).toHaveAttribute('aria-expanded', 'true')
+    expect(comments).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('adapts detail presentation without exposing a surface prop', () => {
     const host = { openStatus: vi.fn(), composeStatus: vi.fn() }
     renderCard(createStatus('detail'), host, true)

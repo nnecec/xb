@@ -51,6 +51,7 @@ function FeedActionButton({
   ariaBusy,
   disabled,
   onClick,
+  onCountClick,
 }: {
   prominent?: boolean
   tint: string
@@ -66,6 +67,7 @@ function FeedActionButton({
   ariaBusy?: boolean
   disabled?: boolean
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
+  onCountClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   return (
     <Button
@@ -86,12 +88,35 @@ function FeedActionButton({
     >
       {icon}
       {count !== undefined ? (
-        <span
-          aria-hidden="true"
-          className={cn('tabular-nums transition-colors', iconTint, countClassName)}
-        >
-          {formatWeiboCount(count)}
-        </span>
+        onCountClick ? (
+          <span
+            data-repost-count
+            role="button"
+            tabIndex={0}
+            aria-label={`${count.toLocaleString('zh-CN')} ${countUnit ?? ''}`}
+            className={cn('tabular-nums transition-colors', iconTint, countClassName)}
+            onClick={(event) => {
+              event.stopPropagation()
+              onCountClick(event as unknown as MouseEvent<HTMLButtonElement>)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                event.stopPropagation()
+                onCountClick(event as unknown as MouseEvent<HTMLButtonElement>)
+              }
+            }}
+          >
+            {formatWeiboCount(count)}
+          </span>
+        ) : (
+          <span
+            aria-hidden="true"
+            className={cn('tabular-nums transition-colors', iconTint, countClassName)}
+          >
+            {formatWeiboCount(count)}
+          </span>
+        )
       ) : null}
     </Button>
   )
@@ -105,6 +130,10 @@ export function FeedActions({
   commentsExpanded,
   commentsPanelId,
   onRepostClick,
+  onRepostCountClick,
+  onRepostExpand,
+  repostsExpanded,
+  repostsPanelId,
   onLikeClick,
   likePending,
   feedInteractionMode,
@@ -127,6 +156,10 @@ export function FeedActions({
   commentsExpanded?: boolean
   commentsPanelId?: string
   onRepostClick?: (item: FeedItem) => void
+  onRepostCountClick?: (item: FeedItem) => void
+  onRepostExpand?: (item: FeedItem) => void
+  repostsExpanded?: boolean
+  repostsPanelId?: string
   onLikeClick?: (item: FeedItem) => void
   likePending?: boolean
   feedInteractionMode: FeedInteractionMode
@@ -148,6 +181,11 @@ export function FeedActions({
   const controlsInlineComments =
     commentsPanelId !== undefined &&
     onCommentExpand !== undefined &&
+    !isDetail &&
+    feedInteractionMode === 'weibo'
+  const controlsInlineReposts =
+    repostsPanelId !== undefined &&
+    onRepostExpand !== undefined &&
     !isDetail &&
     feedInteractionMode === 'weibo'
   const canDownload =
@@ -196,14 +234,30 @@ export function FeedActions({
           prominent
           tint={FEED_ACTION_TINT.repost}
           iconTint={FEED_ACTION_ICON_TINT.repost}
-          ariaLabel="转发微博"
+          ariaLabel={
+            controlsInlineReposts ? (repostsExpanded ? '收起转发' : '展开转发') : '转发微博'
+          }
           icon={
             <Repeat2 className={cn('size-3.5 transition-colors', FEED_ACTION_ICON_TINT.repost)} />
           }
           count={showInteractionCounts ? item.stats.reposts : undefined}
           countUnit="次转发"
+          ariaControls={controlsInlineReposts ? repostsPanelId : undefined}
+          ariaExpanded={controlsInlineReposts ? repostsExpanded === true : undefined}
           onClick={(event) => {
             event.stopPropagation()
+            if (
+              onRepostCountClick &&
+              event.target instanceof Element &&
+              event.target.closest('[data-repost-count]')
+            ) {
+              onRepostCountClick(item)
+              return
+            }
+            if (controlsInlineReposts) {
+              onRepostExpand?.(item)
+              return
+            }
             onRepostClick?.(item)
           }}
         />

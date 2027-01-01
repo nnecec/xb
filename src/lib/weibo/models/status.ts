@@ -7,6 +7,7 @@ interface CommentPreviewItem {
   author: FeedAuthor
   emoticons?: Record<string, FeedEmoticon>
   urlEntities?: FeedUrlEntity[]
+  topicEntities?: Array<{ title: string; url: string }>
   images: FeedImage[]
 }
 
@@ -26,6 +27,7 @@ export interface CommentItem {
   source?: string
   emoticons?: Record<string, FeedEmoticon>
   urlEntities?: FeedUrlEntity[]
+  topicEntities?: Array<{ title: string; url: string }>
   images: FeedImage[]
   replyComment: CommentPreviewItem | null
   comments: CommentItem[]
@@ -37,6 +39,12 @@ export interface StatusCommentsPage {
   items: CommentItem[]
   nextCursor: string | null
   filterGroup?: CommentFilterOption[]
+  total?: number
+}
+
+export interface StatusRepostsPage {
+  items: CommentItem[]
+  nextCursor: string | null
   total?: number
 }
 

@@ -29,13 +29,14 @@ import {
   loadStatusComments,
   loadStatusDetail,
   loadStatusLongText,
+  loadStatusReposts,
   loadTopicSearch,
   type HomeTimelineTab,
   type UnreadCounts,
 } from '@/lib/weibo/data/weibo-io'
 import type { ExploreGroup } from '@/lib/weibo/models/explore'
 import type { FeedAuthor, TimelinePage, TopicChannel } from '@/lib/weibo/models/feed'
-import type { StatusCommentsPage } from '@/lib/weibo/models/status'
+import type { StatusCommentsPage, StatusRepostsPage } from '@/lib/weibo/models/status'
 import type { RelationPage } from '@/lib/weibo/models/user-relation'
 import type { WeiboPageDescriptor } from '@/lib/weibo/route/page-descriptor'
 import type { ProfileSearchParams } from '@/lib/weibo/route/profile-search-params'
@@ -96,6 +97,7 @@ export {
   loadStatusComments,
   loadStatusDetail,
   loadStatusLongText,
+  loadStatusReposts,
   loadTopicSearch,
   publishWeiboStatus,
   setCommentLike,
@@ -327,6 +329,29 @@ export function statusCommentsInfiniteOptions(statusId: string, authorId: string
     getNextPageParam: (lastPage: StatusCommentsPage) => lastPage.nextCursor ?? undefined,
     maxPages: COMMENT_INFINITE_QUERY_MAX_PAGES,
     enabled: statusId !== '' && authorId !== '',
+  }
+}
+
+export function statusRepostsInfiniteOptions(
+  statusId: string,
+  surface: 'feed' | 'detail' = 'detail',
+) {
+  return {
+    queryKey: ['weibo', 'status-reposts', statusId, surface] as const,
+    queryFn: ({ pageParam }: { pageParam: string | null }) =>
+      loadStatusReposts(statusId, pageParam, surface),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage: StatusRepostsPage) => lastPage.nextCursor ?? undefined,
+    enabled: statusId !== '',
+  }
+}
+
+export function feedStatusRepostsQueryOptions(statusId: string) {
+  return {
+    queryKey: ['weibo', 'status-reposts', statusId, 'feed-preview'] as const,
+    queryFn: () => loadStatusReposts(statusId, null, 'feed'),
+    enabled: statusId !== '',
+    staleTime: 60_000,
   }
 }
 

@@ -57,6 +57,7 @@ interface MweiboMblog {
   id: number | string
   bid?: string
   text?: string
+  topic_struct?: Array<{ topic_title?: string; topic_url?: string }>
   textLength?: number
   isLongText?: boolean
   attitudes_count?: number
@@ -208,6 +209,7 @@ function mweiboMblogToWeiboStatus(mblog: MweiboMblog): WeiboStatus {
     mblogid: mblog.bid ?? String(mblog.id),
     text: displayText,
     text_raw: displayText ? stripHtmlTags(displayText) : '',
+    topic_struct: mblog.topic_struct ?? [],
     created_at: mblog.created_at,
     source: mblog.source,
     region_name: mblog.region_name,

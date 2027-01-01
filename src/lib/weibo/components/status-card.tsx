@@ -31,6 +31,7 @@ import { useAppSettings, useShallow } from '@/lib/app-settings-store'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import { FeedCardMoreMenu } from '@/lib/weibo/components/feed-card-more-menu'
 import { FeedCommentsExpanded } from '@/lib/weibo/components/feed-comments-expanded'
+import { FeedRepostsExpanded } from '@/lib/weibo/components/feed-reposts-expanded'
 import { useGenImageDialog } from '@/lib/weibo/components/gen-image-dialog-context'
 import { RatingSummaryBadge } from '@/lib/weibo/components/rating-panel'
 import { useFeedCardMediaDownload } from '@/lib/weibo/components/use-feed-card-media-download'
@@ -73,6 +74,7 @@ type ComposeStatusMode = 'comment' | 'repost'
 export interface StatusCardHost {
   openStatus: (status: FeedItem) => void
   composeStatus: (status: FeedItem, mode: ComposeStatusMode) => void
+  viewReposts?: (status: FeedItem) => void
 }
 
 const StatusCardHostContext = createContext<StatusCardHost | null>(null)
@@ -361,8 +363,13 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
     showInteractionCounts,
     collapsedMediaTypes,
   } = controller
-  const [commentsExpanded, setCommentsExpanded] = useState(false)
+  const [expandedInlinePanel, setExpandedInlinePanel] = useState<'comments' | 'reposts' | null>(
+    null,
+  )
+  const commentsExpanded = expandedInlinePanel === 'comments'
+  const repostsExpanded = expandedInlinePanel === 'reposts'
   const commentsPanelId = useId()
+  const repostsPanelId = useId()
   const pointerDownPositionRef = useRef<{ x: number; y: number } | null>(null)
   const suppressNextClickRef = useRef(false)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -501,10 +508,14 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
   }
 
   const handleCommentExpand = useCallback(() => {
-    setCommentsExpanded((prev) => !prev)
+    setExpandedInlinePanel((current) => (current === 'comments' ? null : 'comments'))
+  }, [])
+  const handleRepostExpand = useCallback(() => {
+    setExpandedInlinePanel((current) => (current === 'reposts' ? null : 'reposts'))
   }, [])
   const canExpandInlineComments =
     role === 'root' && surface === 'timeline' && feedInteractionMode === 'weibo'
+  const canExpandInlineReposts = canExpandInlineComments
 
   const handleCommentClick = useCallback(
     (target: FeedItem) => {
@@ -683,6 +694,12 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
               commentsExpanded={commentsExpanded}
               commentsPanelId={canExpandInlineComments ? commentsPanelId : undefined}
               onRepostClick={(target) => host.composeStatus(target, 'repost')}
+              onRepostCountClick={(target) =>
+                canExpandInlineReposts ? handleRepostExpand() : host.viewReposts?.(target)
+              }
+              onRepostExpand={handleRepostExpand}
+              repostsExpanded={repostsExpanded}
+              repostsPanelId={canExpandInlineReposts ? repostsPanelId : undefined}
               onLikeClick={controller.like}
               likePending={controller.likePendingId === resolvedItem.id}
               feedInteractionMode={feedInteractionMode}
@@ -705,6 +722,13 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
             id={commentsPanelId}
             item={resolvedItem}
             onCollapse={handleCommentExpand}
+          />
+        ) : null}
+        {repostsExpanded && canExpandInlineReposts ? (
+          <FeedRepostsExpanded
+            id={repostsPanelId}
+            item={resolvedItem}
+            onCollapse={handleRepostExpand}
           />
         ) : null}
         {downloadDialog}

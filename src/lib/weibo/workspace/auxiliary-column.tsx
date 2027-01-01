@@ -18,7 +18,6 @@ import { clampColumnWidth, CUSTOM_COLUMN_WIDTH_MIN } from '@/lib/app-settings'
 import { useAppShellContext } from '@/lib/weibo/app/app-shell-context'
 import { PageRuntimeProvider, type PageRuntime } from '@/lib/weibo/app/page-runtime'
 import { HotSearchCard, HOT_SEARCH_TYPES } from '@/lib/weibo/components/hotsearch-list'
-import { SearchCard } from '@/lib/weibo/components/search-card'
 import { StatusCardHostProvider, type StatusCardHost } from '@/lib/weibo/components/status-card'
 import { SuperTopicCard } from '@/lib/weibo/components/super-topic-card'
 import { TimelineTopBar } from '@/lib/weibo/components/timeline-top-bar'
@@ -145,10 +144,7 @@ export function AuxiliaryColumnView({
   const savedScrollByDepthRef = useRef<number[]>([])
   const savedFocusByDepthRef = useRef<Array<HTMLElement | null>>([])
   const setColumnLastLocation = useWorkspace((state) => state.setColumnLastLocation)
-  const setColumnSearch = useWorkspace((state) => state.setColumnSearch)
   const setHotSearchType = useWorkspace((state) => state.setHotSearchType)
-  const [searchQuery, setSearchQuery] = useState(column.searchQuery ?? '')
-  const [searchActiveQuery, setSearchActiveQuery] = useState(column.searchActiveQuery ?? '')
   const readingKey = JSON.stringify([column.source, column.lastLocation, column.lastBaseLocation])
   const [readingSession, setReadingSession] = useState(() => ({
     key: readingKey,
@@ -523,23 +519,6 @@ export function AuxiliaryColumnView({
                     <>
                       <TimelineTopBar title={columnSourceTitle(column.source)} />
                       <SuperTopicCard variant="column" />
-                    </>
-                  ) : column.source.kind === 'search-entry' ? (
-                    <>
-                      <TimelineTopBar title="搜索" />
-                      <SearchCard
-                        variant="column"
-                        columnQuery={searchQuery}
-                        columnActiveQuery={searchActiveQuery}
-                        onColumnQueryChange={(value) => {
-                          setSearchQuery(value)
-                          void setColumnSearch(column.id, value, searchActiveQuery)
-                        }}
-                        onColumnActiveQueryChange={(value) => {
-                          setSearchActiveQuery(value)
-                          void setColumnSearch(column.id, searchQuery, value)
-                        }}
-                      />
                     </>
                   ) : (
                     <>

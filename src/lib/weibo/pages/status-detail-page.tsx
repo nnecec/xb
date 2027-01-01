@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ import { DetailStatusCard } from '@/lib/weibo/components/status-card'
 import {
   flattenInfiniteItems,
   statusCommentsInfiniteOptions,
+  statusRepostsInfiniteOptions,
   statusDetailQueryOptions,
 } from '@/lib/weibo/data/weibo-data'
 import { browsingHistoryStore } from '@/lib/weibo/hooks/use-browsing-history'
@@ -41,14 +43,18 @@ function StatusCommentsSection({
   authorName,
   statusText,
   commentsCount,
+  repostsCount,
 }: {
   statusId: string
   authorId: string
   authorName: string
   statusText: string
   commentsCount: number
+  repostsCount: number
 }) {
   const [filter, setFilter] = useState<string | undefined>(undefined)
+  const [searchParams] = useSearchParams()
+  const [showReposts, setShowReposts] = useState(searchParams.get('tab') === 'reposts')
   const commentsQuery = useInfiniteQuery({
     ...statusCommentsInfiniteOptions(statusId, authorId, filter),
   })
@@ -63,15 +69,29 @@ function StatusCommentsSection({
       <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="min-w-0">
-            <h2 className="text-foreground text-base leading-5 font-semibold">评论</h2>
-            <p className="text-muted-foreground truncate text-xs tabular-nums">
-              {formatWeiboCount(commentsCount)} 条互动
-            </p>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant={showReposts ? 'ghost' : 'secondary'}
+                size="sm"
+                onClick={() => setShowReposts(false)}
+              >
+                评论 {formatWeiboCount(commentsCount)}
+              </Button>
+              <Button
+                type="button"
+                variant={showReposts ? 'secondary' : 'ghost'}
+                size="sm"
+                onClick={() => setShowReposts(true)}
+              >
+                转发 {formatWeiboCount(repostsCount)}
+              </Button>
+            </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2 sm:justify-end">
-          {filterGroup && filterGroup.length > 0 && selectedFilter ? (
+          {!showReposts && filterGroup && filterGroup.length > 0 && selectedFilter ? (
             <Select value={selectedFilter.param} onValueChange={(value) => setFilter(value)}>
               <SelectTrigger size="sm" className="min-w-32 sm:min-w-40">
                 <SelectValue />
@@ -85,65 +105,98 @@ function StatusCommentsSection({
               </SelectContent>
             </Select>
           ) : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="刷新评论"
-            data-column-control
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={async () => {
-              await commentsQuery.refetch()
-              toast.success('评论刷新成功')
+          {!showReposts ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="刷新评论"
+              data-column-control
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={async () => {
+                await commentsQuery.refetch()
+                toast.success('评论刷新成功')
+              }}
+              disabled={commentsQuery.isFetching}
+            >
+              <RefreshCWIcon
+                className={`size-3 ${commentsQuery.isFetching ? 'animate-spin' : ''}`}
+              />
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {!showReposts ? (
+        <div className="flex flex-col gap-4 p-4">
+          <CommentBox
+            target={{
+              kind: 'status',
+              mode: 'comment',
+              statusId,
+              targetCommentId: null,
+              authorName,
+              excerpt: statusText.trim().slice(0, 80),
             }}
-            disabled={commentsQuery.isFetching}
-          >
-            <RefreshCWIcon className={`size-3 ${commentsQuery.isFetching ? 'animate-spin' : ''}`} />
-          </Button>
-        </div>
-      </div>
+            placeholder="写下你的评论"
+          />
 
-      <div className="flex flex-col gap-4 p-4">
-        <CommentBox
-          target={{
-            kind: 'status',
-            mode: 'comment',
-            statusId,
-            targetCommentId: null,
-            authorName,
-            excerpt: statusText.trim().slice(0, 80),
-          }}
-          placeholder="写下你的评论"
-        />
+          <div className="pt-4">
+            {commentsQuery.isLoading ? <PageLoadingState label="正在加载评论…" /> : null}
+            {!commentsQuery.isLoading && errorMessage ? (
+              <PageErrorState description={errorMessage} />
+            ) : null}
+            {!commentsQuery.isLoading && !errorMessage ? (
+              <CommentList
+                comments={comments}
+                emptyLabel="此微博暂无评论"
+                rootStatusId={statusId}
+                authorUid={authorId}
+              />
+            ) : null}
+          </div>
 
-        <div className="pt-4">
-          {commentsQuery.isLoading ? <PageLoadingState label="正在加载评论…" /> : null}
-          {!commentsQuery.isLoading && errorMessage ? (
-            <PageErrorState description={errorMessage} />
-          ) : null}
-          {!commentsQuery.isLoading && !errorMessage ? (
-            <CommentList
-              comments={comments}
-              emptyLabel="此微博暂无评论"
-              rootStatusId={statusId}
-              authorUid={authorId}
-            />
+          {commentsQuery.hasNextPage ? (
+            <Button
+              variant="outline"
+              className="w-full"
+              static
+              onClick={() => void commentsQuery.fetchNextPage()}
+              disabled={commentsQuery.isFetchingNextPage}
+            >
+              {commentsQuery.isFetchingNextPage ? '加载中…' : '加载更多评论'}
+            </Button>
           ) : null}
         </div>
-
-        {commentsQuery.hasNextPage ? (
-          <Button
-            variant="outline"
-            className="w-full"
-            static
-            onClick={() => void commentsQuery.fetchNextPage()}
-            disabled={commentsQuery.isFetchingNextPage}
-          >
-            {commentsQuery.isFetchingNextPage ? '加载中…' : '加载更多评论'}
-          </Button>
-        ) : null}
-      </div>
+      ) : (
+        <StatusRepostsSection statusId={statusId} />
+      )}
     </section>
+  )
+}
+
+function StatusRepostsSection({ statusId }: { statusId: string }) {
+  const query = useInfiniteQuery({ ...statusRepostsInfiniteOptions(statusId), enabled: true })
+  const reposts = flattenInfiniteItems<CommentItem>(query.data?.pages)
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      {query.isLoading ? <PageLoadingState label="正在加载转发…" /> : null}
+      {query.error instanceof Error ? <PageErrorState description={query.error.message} /> : null}
+      {!query.isLoading && !query.error ? (
+        <CommentList comments={reposts} emptyLabel="此微博暂无转发" rootStatusId={statusId} />
+      ) : null}
+      {query.hasNextPage ? (
+        <Button
+          variant="outline"
+          className="w-full"
+          static
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {query.isFetchingNextPage ? '加载中…' : '加载更多转发'}
+        </Button>
+      ) : null}
+    </div>
   )
 }
 
@@ -330,6 +383,7 @@ export function StatusDetailPage() {
               authorName={detail.status.author.name}
               statusText={detail.status.text}
               commentsCount={detail.status.stats.comments}
+              repostsCount={detail.status.stats.reposts}
             />
           ) : null}
         </div>
